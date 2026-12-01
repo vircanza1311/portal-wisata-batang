@@ -1272,20 +1272,26 @@
                         <!-- Interactive Calendar -->
                         <div class="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-gray-100 p-6 md:p-8">
                             <!-- Month / Year nav -->
-                            <div class="flex items-center justify-between mb-6">
-                                <button onclick="calPrev()"
-                                    class="w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition flex items-center justify-center text-gray-500">
+                            <div class="flex items-center justify-between mb-6 gap-2">
+                                <button onclick="calPrev()" title="Bulan Sebelumnya"
+                                    class="w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition flex items-center justify-center text-gray-500 shrink-0">
                                     <i class="ph ph-caret-left text-base"></i>
                                 </button>
-                                <div class="text-center cursor-pointer" onclick="toggleYearPicker()">
+                                <div class="text-center cursor-pointer flex-grow" onclick="toggleYearPicker()">
                                     <p id="cal-month-label"
                                         class="font-extrabold text-gray-900 text-lg leading-none hover:text-brand-600 transition">
                                     </p>
-                                    <p id="cal-year-label"
-                                        class="text-xs text-brand-600 font-semibold mt-0.5 hover:underline"></p>
+                                    <div class="flex items-center justify-center gap-2 mt-1">
+                                        <p id="cal-year-label"
+                                            class="text-xs text-brand-600 font-semibold hover:underline"></p>
+                                        <button type="button" onclick="event.stopPropagation(); calGoToday()"
+                                            class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 hover:bg-orange-100 transition">
+                                            Hari Ini
+                                        </button>
+                                    </div>
                                 </div>
-                                <button onclick="calNext()"
-                                    class="w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition flex items-center justify-center text-gray-500">
+                                <button onclick="calNext()" title="Bulan Berikutnya"
+                                    class="w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition flex items-center justify-center text-gray-500 shrink-0">
                                     <i class="ph ph-caret-right text-base"></i>
                                 </button>
                             </div>
@@ -1352,7 +1358,7 @@
                                 </div>
                             </div>
                             <div id="event-sidebar-list"
-                                class="space-y-3 overflow-y-auto max-h-72 lg:max-h-80 pr-1 flex-grow
+                                class="space-y-3 overflow-y-auto max-h-[22rem] lg:max-h-[24rem] pr-1 flex-grow
                                 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-gray-50 [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full">
                                 <!-- injected by JS -->
                             </div>
@@ -1363,12 +1369,24 @@
                 <!-- All Events Grid -->
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8 mb-8">
                     <!-- Section header + search/filter bar -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-5 border-b border-gray-100">
                         <div>
                             <h3 class="font-extrabold text-gray-900 text-xl">Semua Event</h3>
                             <p id="event-grid-count" class="text-sm text-gray-400 mt-0.5"></p>
                         </div>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="relative flex-grow sm:flex-grow-0 min-w-[200px]">
+                                <i class="ph ph-magnifying-glass text-gray-400 text-sm absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="filter-event-search" oninput="applyEventFilter()"
+                                    placeholder="Cari event atau lokasi..."
+                                    class="w-full border border-gray-200 rounded-xl pl-9 pr-3 py-2 text-sm text-gray-700 bg-white hover:border-brand-300 focus:outline-none focus:border-brand-500 transition">
+                            </div>
+                            <select id="filter-event-status" onchange="applyEventFilter()"
+                                class="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 bg-white hover:border-brand-300 focus:outline-none focus:border-brand-500 transition min-w-[130px]">
+                                <option value="">Semua Status</option>
+                                <option value="upcoming">Akan Datang</option>
+                                <option value="past">Sudah Selesai</option>
+                            </select>
                             <select id="filter-event-bulan" onchange="applyEventFilter()"
                                 class="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 bg-white hover:border-brand-300 focus:outline-none focus:border-brand-500 transition min-w-[130px]">
                                 <option value="">Semua Bulan</option>
@@ -1389,29 +1407,37 @@
                                 class="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-600 bg-white hover:border-brand-300 focus:outline-none focus:border-brand-500 transition min-w-[130px]">
                                 <option value="">Semua Lokasi</option>
                             </select>
-                            <button onclick="applyEventFilter(true)"
-                                class="px-4 py-2 rounded-xl bg-gray-100 text-gray-500 text-sm font-semibold hover:bg-gray-200 transition flex items-center gap-1.5">
-                                <i class="ph ph-funnel-simple"></i> Reset
+                            <button onclick="applyEventFilter(true)" title="Reset Filter"
+                                class="px-3.5 py-2 rounded-xl bg-gray-100 text-gray-600 text-sm font-semibold hover:bg-gray-200 transition flex items-center gap-1.5">
+                                <i class="ph ph-arrow-counter-clockwise"></i> Reset
                             </button>
+                            <!-- Toggle view mode (inline) -->
+                            <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-xl ml-auto sm:ml-1">
+                                <button id="view-grid-btn" onclick="setEventView('grid')" title="Tampilan Grid"
+                                    class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center shadow-sm transition"><i
+                                        class="ph-fill ph-squares-four text-base"></i></button>
+                                <button id="view-list-btn" onclick="setEventView('list')" title="Tampilan Daftar"
+                                    class="w-8 h-8 rounded-lg text-gray-500 hover:text-gray-800 flex items-center justify-center transition"><i
+                                        class="ph ph-list-dashes text-base"></i></button>
+                            </div>
                         </div>
-                    </div>
-
-                    <!-- Toggle view mode -->
-                    <div class="flex gap-2 mb-6">
-                        <button id="view-grid-btn" onclick="setEventView('grid')"
-                            class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow"><i
-                                class="ph-fill ph-squares-four text-base"></i></button>
-                        <button id="view-list-btn" onclick="setEventView('list')"
-                            class="w-9 h-9 rounded-xl bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition"><i
-                                class="ph ph-list-dashes text-base"></i></button>
                     </div>
 
                     <div id="grid-all-event"
                         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                         <!-- Injected via JS -->
                     </div>
-                    <p id="event-empty-msg" class="hidden text-center text-gray-400 py-16 text-sm">Tidak ada event yang
-                        sesuai filter.</p>
+                    <div id="event-empty-msg" class="hidden text-center py-14 px-4">
+                        <div class="w-14 h-14 rounded-2xl bg-brand-50 text-brand-500 flex items-center justify-center mx-auto mb-3">
+                            <i class="ph-duotone ph-calendar-x text-3xl"></i>
+                        </div>
+                        <p class="font-bold text-gray-700 text-base">Tidak ada event yang sesuai filter</p>
+                        <p class="text-xs text-gray-400 mt-1 mb-4">Coba ubah kata kunci pencarian, bulan, atau lokasi lainnya.</p>
+                        <button onclick="applyEventFilter(true)"
+                            class="px-4 py-2 rounded-xl bg-brand-50 text-brand-700 text-xs font-bold hover:bg-brand-100 transition inline-flex items-center gap-1.5">
+                            <i class="ph ph-arrow-counter-clockwise"></i> Tampilkan Semua Event
+                        </button>
+                    </div>
                 </div>
 
             </div>
@@ -3359,13 +3385,15 @@
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal (Angka)</label>
                                 <input type="text" id="inp-event-tanggal" required
-                                    class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm"
+                                    oninput="autoSyncEventWaktu()"
+                                    class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm focus:border-brand-500 transition"
                                     placeholder="Contoh: 15">
                             </div>
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-1">Bulan</label>
                                 <select id="inp-event-bulan" required
-                                    class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-white">
+                                    onchange="autoSyncEventWaktu()"
+                                    class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm bg-white focus:border-brand-500 transition">
                                     <option value="" disabled selected>Pilih Bulan...</option>
                                     <option value="Januari">Januari</option>
                                     <option value="Februari">Februari</option>
@@ -3382,16 +3410,31 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">Waktu / Jadwal</label>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-sm font-semibold text-gray-700">Waktu / Jadwal</label>
+                                    <button type="button" onclick="syncEventWaktuNow()"
+                                        class="text-[11px] font-semibold text-brand-600 hover:underline">Samakan dengan tanggal</button>
+                                </div>
                                 <input type="text" id="inp-event-waktu" required
-                                    class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm"
+                                    oninput="this.dataset.autoSynced='false'; checkEventWaktuMismatch()"
+                                    class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm focus:border-brand-500 transition"
                                     placeholder="Contoh: 15 Juni 2026">
+                                <p id="event-waktu-warning" class="hidden text-[11px] text-amber-600 mt-1 flex items-center gap-1">
+                                    <i class="ph-fill ph-warning"></i> Bulan pada jadwal berbeda dengan Bulan di atas.
+                                </p>
                             </div>
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-1">URL Foto Utama</label>
-                                <input type="url" id="inp-event-foto"
-                                    class="w-full border border-gray-300 rounded-lg p-2.5 outline-none text-sm"
-                                    placeholder="https://...">
+                                <div class="flex items-center gap-2">
+                                    <input type="url" id="inp-event-foto"
+                                        oninput="updateEventFotoPreview()"
+                                        class="flex-grow border border-gray-300 rounded-lg p-2.5 outline-none text-sm focus:border-brand-500 transition"
+                                        placeholder="https://...">
+                                    <div id="event-foto-preview-box"
+                                        class="w-11 h-11 rounded-lg border border-gray-200 bg-gray-50 flex items-center justify-center shrink-0 overflow-hidden text-gray-300">
+                                        <i class="ph ph-image text-lg"></i>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div>
@@ -5210,46 +5253,132 @@
                 </div>`;
         }
 
-        function createEventCardBlock(item) {
+        /** Parse tanggal, bulan, dan tahun (dari waktu) menjadi objek tanggal */
+        function getEventDateObj(ev) {
+            if (!ev) return null;
+            const day = parseInt(ev.tanggal, 10);
+            const mIdx = typeof parseBulanIdx === 'function' ? parseBulanIdx(ev.bulan) : -1;
+            let year = new Date().getFullYear();
+            if (ev.waktu) {
+                const m = String(ev.waktu).match(/\b(20\d{2})\b/);
+                if (m) year = parseInt(m[1], 10);
+            }
+            if (isNaN(day) || mIdx < 0) return null;
+            return { date: new Date(year, mIdx, day), day, monthIdx: mIdx, year };
+        }
+
+        /** Hitung status & label countdown event terhadap hari ini */
+        function getEventStatusInfo(ev) {
+            const parsed = getEventDateObj(ev);
+            if (!parsed) {
+                return { label: 'Agenda', badgeClass: 'bg-brand-600/90 text-white', isPast: false, isToday: false, diffDays: 9999, pulse: false };
+            }
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffDays = Math.round((parsed.date - today) / (1000 * 60 * 60 * 24));
+            if (diffDays === 0) {
+                return { label: 'Hari Ini', badgeClass: 'bg-orange-500 text-white shadow-md', isPast: false, isToday: true, diffDays: 0, pulse: true };
+            }
+            if (diffDays > 0 && diffDays <= 7) {
+                return { label: `Segera • H-${diffDays}`, badgeClass: 'bg-cyan-500 text-white shadow-md', isPast: false, isToday: false, diffDays, pulse: false };
+            }
+            if (diffDays > 7) {
+                return {
+                    label: diffDays <= 30 ? `H-${diffDays}` : 'Akan Datang',
+                    badgeClass: 'bg-brand-600/90 text-white shadow-sm',
+                    isPast: false, isToday: false, diffDays, pulse: false
+                };
+            }
+            return { label: 'Selesai', badgeClass: 'bg-slate-600/85 text-white', isPast: true, isToday: false, diffDays, pulse: false };
+        }
+
+        /** Render thumbnail event dengan fallback gradient tema Dolan Batang */
+        function renderEventThumbnailHtml(item, isCompact = false) {
+            const hasFoto = item && item.foto && String(item.foto).trim() !== '';
+            const imgTag = hasFoto
+                ? `<img src="${optimizeImage(item.foto)}" class="w-full h-full object-cover relative z-10 group-hover:scale-110 transition duration-700 ease-in-out" loading="lazy" onerror="this.style.display='none'">`
+                : '';
+            const fallbackInner = isCompact
+                ? `<i class="ph-fill ph-calendar-star text-white/90 text-2xl relative z-10"></i>`
+                : `<div class="relative z-10 text-center px-5">
+                       <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center mx-auto mb-2">
+                           <i class="ph-fill ph-calendar-star text-white text-2xl"></i>
+                       </div>
+                       <p class="text-[11px] font-bold uppercase tracking-widest text-white/80">Agenda Batang</p>
+                   </div>`;
             return `
-                <div class="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] hover:shadow-[0_12px_30px_-4px_rgba(6,182,212,0.2)] hover:-translate-y-1.5 hover:border-cyan-200 transition-all duration-300 cursor-pointer group flex flex-col h-full" onclick="navigate('detail-event', ${item.id})">
+                <div class="absolute inset-0 bg-gradient-to-br from-brand-700 via-brand-600 to-cyan-500 flex items-center justify-center overflow-hidden">
+                    <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none"></div>
+                    <div class="absolute -bottom-8 -left-6 w-28 h-28 rounded-full bg-cyan-300/15 pointer-events-none"></div>
+                    ${fallbackInner}
+                </div>
+                ${imgTag}
+                <div class="absolute inset-0 bg-gradient-to-t from-gray-900/40 via-transparent to-transparent z-10 pointer-events-none"></div>`;
+        }
+
+        function createEventCardBlock(item) {
+            const status = getEventStatusInfo(item);
+            const descText = item.deskripsi ? `<p class="text-xs text-gray-500 line-clamp-2 mb-4 leading-relaxed">${escapeHtml(item.deskripsi)}</p>` : '';
+            const pulseDot = status.pulse ? `<span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>` : '';
+            return `
+                <div class="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)] hover:shadow-[0_14px_32px_-4px_rgba(6,182,212,0.22)] hover:-translate-y-1.5 hover:border-cyan-200 transition-all duration-300 cursor-pointer group flex flex-col h-full ${status.isPast ? 'opacity-90' : ''}" onclick="navigate('detail-event', ${item.id})">
                     <div class="h-48 relative overflow-hidden">
-                        <img src="${optimizeImage(item.foto || '')}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700 ease-in-out" loading="lazy" onerror="this.onerror=null;this.src=IMG_PLACEHOLDER;">
-                        <div class="absolute top-3 left-3 bg-white/95 backdrop-blur-sm rounded-xl p-2.5 text-center shadow-lg min-w-[3.5rem] border border-white/50 group-hover:bg-cyan-50 transition-colors">
+                        ${renderEventThumbnailHtml(item, false)}
+                        <div class="absolute top-3 left-3 z-20 bg-white/95 backdrop-blur-sm rounded-xl p-2.5 text-center shadow-lg min-w-[3.5rem] border border-white/60 group-hover:bg-cyan-50 transition-colors">
                             <div class="text-2xl font-black text-brand-600 leading-none mb-0.5">${escapeHtml(item.tanggal || '')}</div>
                             <div class="text-[9px] font-black text-gray-500 uppercase tracking-widest">${escapeHtml(item.bulan || '')}</div>
                         </div>
+                        <div class="absolute top-3 right-3 z-20 ${status.badgeClass} backdrop-blur-sm text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1.5 border border-white/20">
+                            ${pulseDot}
+                            <span>${escapeHtml(status.label)}</span>
+                        </div>
                     </div>
                     <div class="p-5 sm:p-6 flex flex-col flex-grow">
-                        <h4 class="font-black text-gray-900 text-lg mb-4 line-clamp-2 leading-tight group-hover:text-cyan-600 transition-colors">${escapeHtml(item.judul || '')}</h4>
-                        <div class="mt-auto space-y-2.5">
+                        <h4 class="font-black text-gray-900 text-lg mb-2 line-clamp-2 leading-tight group-hover:text-cyan-600 transition-colors capitalize">${escapeHtml(item.judul || '')}</h4>
+                        ${descText}
+                        <div class="mt-auto space-y-2 pt-3 border-t border-gray-100">
                             <p class="flex items-center gap-2.5 text-xs font-semibold text-gray-600">
-                                <span class="w-7 h-7 rounded-full bg-cyan-50 flex items-center justify-center shrink-0"><i class="ph-fill ph-map-pin text-cyan-500 text-sm"></i></span> 
-                                <span class="truncate">${escapeHtml(item.lokasi || '')}</span>
+                                <span class="w-6 h-6 rounded-full bg-cyan-50 flex items-center justify-center shrink-0"><i class="ph-fill ph-map-pin text-cyan-500 text-xs"></i></span> 
+                                <span class="truncate capitalize">${escapeHtml(item.lokasi || '-')}</span>
                             </p>
-                            <p class="flex items-center gap-2.5 text-xs font-semibold text-gray-600">
-                                <span class="w-7 h-7 rounded-full bg-cyan-50 flex items-center justify-center shrink-0"><i class="ph-fill ph-clock text-cyan-500 text-sm"></i></span> 
-                                <span class="truncate">${escapeHtml(item.waktu || '')}</span>
-                            </p>
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="flex items-center gap-2.5 text-xs font-semibold text-gray-600 min-w-0">
+                                    <span class="w-6 h-6 rounded-full bg-cyan-50 flex items-center justify-center shrink-0"><i class="ph-fill ph-clock text-cyan-500 text-xs"></i></span> 
+                                    <span class="truncate">${escapeHtml(item.waktu || '-')}</span>
+                                </p>
+                                <span class="text-[11px] font-bold text-brand-600 group-hover:text-cyan-600 flex items-center gap-0.5 shrink-0 transition-colors">
+                                    Detail <i class="ph-bold ph-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform"></i>
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>`;
         }
 
         function createEventCardList(item) {
+            const status = getEventStatusInfo(item);
             return `
-                <div class="flex items-center gap-4 bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:border-brand-200 transition cursor-pointer" onclick="navigate('detail-event', ${item.id})">
-                    <div class="text-center w-14 shrink-0 border-r border-gray-100 pr-4">
-                        <div class="text-2xl font-black text-brand-600 leading-none mb-1">${escapeHtml(item.tanggal || '')}</div>
-                        <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-gray-50 rounded">${escapeHtml(item.bulan || '')}</div>
+                <div class="flex items-center gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-gray-100 shadow-sm hover:border-cyan-200 hover:shadow-md transition-all cursor-pointer group ${status.isPast ? 'opacity-90' : ''}" onclick="navigate('detail-event', ${item.id})">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden relative shrink-0">
+                        ${renderEventThumbnailHtml(item, true)}
                     </div>
-                    <div class="flex-grow">
-                        <h4 class="font-bold text-gray-900 text-sm">${escapeHtml(item.judul || '')}</h4>
-                        <p class="text-xs text-gray-500 mt-1.5 flex items-center gap-3">
-                            <span><i class="ph-fill ph-map-pin text-gray-300"></i> ${escapeHtml(item.lokasi || '')}</span>
-                            <span><i class="ph-fill ph-calendar text-gray-300"></i> ${escapeHtml(item.waktu || '')}</span>
+                    <div class="text-center w-14 shrink-0 border-r border-gray-100 pr-3 hidden sm:block">
+                        <div class="text-2xl font-black text-brand-600 leading-none mb-1">${escapeHtml(item.tanggal || '')}</div>
+                        <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest bg-gray-50 rounded px-1">${escapeHtml(item.bulan || '')}</div>
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <span class="sm:hidden text-[10px] font-extrabold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md">${escapeHtml((item.tanggal || '') + ' ' + (item.bulan || ''))}</span>
+                            <span class="${status.badgeClass} text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">${escapeHtml(status.label)}</span>
+                        </div>
+                        <h4 class="font-bold text-gray-900 text-sm sm:text-base truncate group-hover:text-cyan-600 transition-colors capitalize">${escapeHtml(item.judul || '')}</h4>
+                        ${item.deskripsi ? `<p class="text-xs text-gray-400 line-clamp-1 mt-0.5">${escapeHtml(item.deskripsi)}</p>` : ''}
+                        <p class="text-xs text-gray-500 mt-1.5 flex items-center flex-wrap gap-x-4 gap-y-1">
+                            <span class="flex items-center gap-1 capitalize"><i class="ph-fill ph-map-pin text-cyan-500"></i> ${escapeHtml(item.lokasi || '-')}</span>
+                            <span class="flex items-center gap-1"><i class="ph-fill ph-clock text-cyan-500"></i> ${escapeHtml(item.waktu || '-')}</span>
                         </p>
                     </div>
+                    <i class="ph-bold ph-arrow-right text-gray-300 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all shrink-0 pr-1"></i>
                 </div>`;
         }
 
@@ -6649,9 +6778,13 @@
             document.getElementById('inp-event-tanggal').value = data.tanggal || '';
             document.getElementById('inp-event-bulan').value = data.bulan || '';
             document.getElementById('inp-event-lokasi').value = data.lokasi || '';
-            document.getElementById('inp-event-waktu').value = data.waktu || '';
+            const waktuInp = document.getElementById('inp-event-waktu');
+            waktuInp.value = data.waktu || '';
+            waktuInp.dataset.autoSynced = 'false';
             document.getElementById('inp-event-foto').value = data.foto || '';
             document.getElementById('inp-event-desc').value = data.deskripsi || '';
+            updateEventFotoPreview();
+            checkEventWaktuMismatch();
             // Restore gallery
             resetEventGaleriInputs();
             if (data.galeri && data.galeri.length > 0) {
@@ -6872,6 +7005,75 @@
         });
 
         // ---------------------------------------------------------
+        // ADMIN EVENT FORM HELPERS (Preview & Sinkronisasi Tanggal)
+        // ---------------------------------------------------------
+        function updateEventFotoPreview() {
+            const box = document.getElementById('event-foto-preview-box');
+            const inp = document.getElementById('inp-event-foto');
+            if (!box || !inp) return;
+            const url = inp.value.trim();
+            if (!url) {
+                box.innerHTML = '<i class="ph ph-image text-lg"></i>';
+                return;
+            }
+            box.innerHTML = '';
+            const img = document.createElement('img');
+            img.src = optimizeImage(url, 120, 75);
+            img.className = 'w-full h-full object-cover';
+            img.onerror = () => {
+                box.innerHTML = '<i class="ph ph-warning-circle text-amber-500 text-lg" title="URL gambar gagal dimuat"></i>';
+            };
+            box.appendChild(img);
+        }
+
+        function autoSyncEventWaktu() {
+            const tgl = (document.getElementById('inp-event-tanggal')?.value || '').trim();
+            const bln = (document.getElementById('inp-event-bulan')?.value || '').trim();
+            const waktuInp = document.getElementById('inp-event-waktu');
+            if (!waktuInp) return;
+            if (tgl && bln && (!waktuInp.value.trim() || waktuInp.dataset.autoSynced === 'true')) {
+                const yrMatch = waktuInp.value.match(/\b(20\d{2})\b/);
+                const yr = yrMatch ? yrMatch[1] : new Date().getFullYear();
+                waktuInp.value = `${tgl} ${bln} ${yr}`;
+                waktuInp.dataset.autoSynced = 'true';
+            }
+            checkEventWaktuMismatch();
+        }
+
+        function syncEventWaktuNow() {
+            const tgl = (document.getElementById('inp-event-tanggal')?.value || '').trim();
+            const bln = (document.getElementById('inp-event-bulan')?.value || '').trim();
+            const waktuInp = document.getElementById('inp-event-waktu');
+            if (!waktuInp) return;
+            if (!tgl || !bln) {
+                showToast('Isi Tanggal dan pilih Bulan terlebih dahulu.', 'warning');
+                return;
+            }
+            const yrMatch = waktuInp.value.match(/\b(20\d{2})\b/);
+            const yr = yrMatch ? yrMatch[1] : new Date().getFullYear();
+            waktuInp.value = `${tgl} ${bln} ${yr}`;
+            waktuInp.dataset.autoSynced = 'true';
+            checkEventWaktuMismatch();
+        }
+
+        function checkEventWaktuMismatch() {
+            const bln = (document.getElementById('inp-event-bulan')?.value || '').trim().toLowerCase();
+            const waktu = (document.getElementById('inp-event-waktu')?.value || '').trim().toLowerCase();
+            const warn = document.getElementById('event-waktu-warning');
+            if (!warn) return;
+            if (!bln || !waktu) {
+                warn.classList.add('hidden');
+                return;
+            }
+            const mentioned = BULAN_FULL.filter(b => new RegExp(`\\b${b}\\b`, 'i').test(waktu));
+            if (mentioned.length > 0 && !mentioned.includes(bln)) {
+                warn.classList.remove('hidden');
+            } else {
+                warn.classList.add('hidden');
+            }
+        }
+
+        // ---------------------------------------------------------
         // FORM SUBMIT: EVENT
         // ---------------------------------------------------------
         document.getElementById('admin-form-event').addEventListener('submit', async function (e) {
@@ -6904,6 +7106,8 @@
                     if (error) throw error;
                     showToast("Data Event berhasil " + (editEventId ? "diperbarui" : "ditambahkan") + "!", "success");
                     this.reset(); editEventId = null;
+                    document.getElementById('inp-event-waktu').dataset.autoSynced = '';
+                    updateEventFotoPreview(); checkEventWaktuMismatch();
                     resetEventGaleriInputs(); addEventGaleriInput();
                     btn.innerText = "Simpan Data Event ke Supabase";
                     btn.classList.remove('opacity-70');
@@ -6923,6 +7127,8 @@
                         if (idx > -1) eventData[idx] = newData;
                     } else { newData.id = Date.now(); eventData.unshift(newData); }
                     renderAllViews(); this.reset(); editEventId = null;
+                    document.getElementById('inp-event-waktu').dataset.autoSynced = '';
+                    updateEventFotoPreview(); checkEventWaktuMismatch();
                     resetEventGaleriInputs(); addEventGaleriInput();
                     btn.innerText = "Simpan Data Event ke Supabase";
                     btn.classList.remove('opacity-70');
@@ -8360,10 +8566,12 @@
 
                 const dotColor = isSelected ? 'bg-white' : (isToday ? 'bg-white' : 'bg-brand-500');
                 const dot = hasEvent
-                    ? `<span class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ${dotColor} shadow-sm"></span>`
+                    ? (evs.length > 1
+                        ? `<span class="absolute bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-0.5"><span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span><span class="w-1.5 h-1.5 rounded-full ${dotColor} opacity-75"></span></span>`
+                        : `<span class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ${dotColor} shadow-sm"></span>`)
                     : '';
 
-                html += `<div class="${base}" onclick="calSelectDay(${d}, event)" title="${hasEvent ? evs.map(e => e.judul).join(', ') : ''}">${d}${dot}</div>`;
+                html += `<div class="${base}" onclick="calSelectDay(${d}, event)" title="${hasEvent ? escapeHtml(evs.map(e => e.judul).join(', ')) : ''}">${d}${dot}</div>`;
             }
             // Next month filler
             const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
@@ -8406,15 +8614,15 @@
             title.textContent = `${evs.length} Event — ${dateLabel}`;
             list.innerHTML = evs.map(ev => `
                 <div onclick="navigate('detail-event', ${ev.id})"
-                     class="flex items-center gap-3 p-3 rounded-xl bg-brand-50 border border-brand-100 hover:bg-brand-100 cursor-pointer transition">
-                    <div class="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-gray-200">
-                        ${ev.foto ? `<img src="${optimizeImage(ev.foto, 100, 70)}" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full bg-brand-200 flex items-center justify-center"><i class="ph-fill ph-calendar text-brand-600 text-lg"></i></div>`}
+                     class="flex items-center gap-3 p-3 rounded-xl bg-brand-50 border border-brand-100 hover:bg-brand-100 cursor-pointer transition group">
+                    <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 relative">
+                        ${renderEventThumbnailHtml(ev, true)}
                     </div>
                     <div class="flex-grow min-w-0">
-                        <p class="font-bold text-gray-900 text-sm truncate">${ev.judul}</p>
-                        <p class="text-xs text-gray-500 flex items-center gap-1 mt-0.5"><i class="ph-fill ph-map-pin text-gray-300"></i>${ev.lokasi}</p>
+                        <p class="font-bold text-gray-900 text-sm truncate capitalize">${escapeHtml(ev.judul || '')}</p>
+                        <p class="text-xs text-gray-500 flex items-center gap-1 mt-0.5 capitalize"><i class="ph-fill ph-map-pin text-cyan-500"></i> ${escapeHtml(ev.lokasi || '-')}</p>
                     </div>
-                    <i class="ph ph-arrow-right text-brand-400 shrink-0"></i>
+                    <i class="ph ph-arrow-right text-brand-400 group-hover:translate-x-0.5 transition shrink-0"></i>
                 </div>`).join('');
             panel.classList.remove('hidden');
 
@@ -8454,6 +8662,15 @@
             renderCalendar();
         }
 
+        function calGoToday() {
+            const now = new Date();
+            calYear = now.getFullYear();
+            calMonth = now.getMonth();
+            document.getElementById('year-picker')?.classList.add('hidden');
+            clearCalSelection();
+            renderCalendar();
+        }
+
         function toggleYearPicker() {
             const el = document.getElementById('year-picker');
             if (el.classList.contains('hidden')) {
@@ -8477,52 +8694,124 @@
             renderCalendar();
         }
 
+        function populateEventLokasiFilter() {
+            const lokasiSel = document.getElementById('filter-event-lokasi');
+            if (!lokasiSel) return;
+            const prev = lokasiSel.value;
+            const locs = [...new Set(eventData.map(e => e.lokasi).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+            lokasiSel.innerHTML = '<option value="">Semua Lokasi</option>';
+            locs.forEach(l => {
+                const o = document.createElement('option');
+                o.value = l;
+                o.textContent = l;
+                lokasiSel.appendChild(o);
+            });
+            if (prev && locs.includes(prev)) lokasiSel.value = prev;
+        }
+
         function renderEventSidebar() {
+            populateEventLokasiFilter();
+
             const now = new Date();
-            const map = buildEventDateMap();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             let evList = [];
 
             if (eventTabMode === 'upcoming') {
                 evList = eventData.filter(ev => {
-                    const day = parseInt(ev.tanggal, 10);
-                    const mIdx = parseBulanIdx(ev.bulan);
-                    let year = now.getFullYear();
-                    if (ev.waktu) { const m = ev.waktu.match(/\b(20\d{2})\b/); if (m) year = parseInt(m[1], 10); }
-                    if (isNaN(day) || mIdx < 0) return true;
-                    return new Date(year, mIdx, day) >= new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                    const parsed = getEventDateObj(ev);
+                    if (!parsed) return true;
+                    return parsed.date >= today;
                 });
             } else {
                 evList = [...eventData];
             }
 
+            // Sort nearest upcoming first, past events after
+            evList.sort((a, b) => {
+                const da = getEventDateObj(a)?.date;
+                const db = getEventDateObj(b)?.date;
+                if (!da && !db) return 0;
+                if (!da) return 1;
+                if (!db) return -1;
+                const pa = da < today, pb = db < today;
+                if (pa !== pb) return pa ? 1 : -1;
+                return pa ? (db - da) : (da - db);
+            });
+
             const container = document.getElementById('event-sidebar-list');
             if (!container) return;
             if (evList.length === 0) {
-                container.innerHTML = `<p class="text-sm text-gray-400 py-6 text-center">Tidak ada event mendatang.</p>`;
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+                        <div class="w-11 h-11 rounded-xl bg-brand-50 text-brand-500 flex items-center justify-center mx-auto mb-2.5">
+                            <i class="ph-duotone ph-calendar-blank text-2xl"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-gray-700">Belum ada event mendatang.</p>
+                        <p class="text-xs text-gray-400 mt-1 mb-3">Anda bisa melihat daftar arsip seluruh event yang telah berjalan.</p>
+                        <button type="button" onclick="setEventTab('all')"
+                            class="px-3.5 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 transition">
+                            Lihat Semua Event
+                        </button>
+                    </div>`;
                 return;
             }
 
-            // Populate lokasi filter
-            const lokasiSel = document.getElementById('filter-event-lokasi');
-            if (lokasiSel && lokasiSel.options.length <= 1) {
-                const locs = [...new Set(eventData.map(e => e.lokasi).filter(Boolean))];
-                locs.forEach(l => { const o = document.createElement('option'); o.value = l; o.textContent = l; lokasiSel.appendChild(o); });
-            }
+            const featured = evList[0];
+            const featStatus = getEventStatusInfo(featured);
+            const featCountdown = featStatus.isToday
+                ? 'Berlangsung Hari Ini'
+                : (featStatus.diffDays > 0 && featStatus.diffDays < 9999 ? `${featStatus.diffDays} Hari Lagi` : featStatus.label);
 
-            container.innerHTML = evList.slice(0, 8).map(ev => `
+            const featuredHtml = `
+                <div onclick="navigate('detail-event', ${featured.id})"
+                     class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-50 via-white to-cyan-50/80 border border-brand-100 p-4 cursor-pointer transition-all hover:shadow-md hover:border-cyan-200 group">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden relative shrink-0 shadow-sm">
+                            ${renderEventThumbnailHtml(featured, true)}
+                        </div>
+                        <div class="flex-grow min-w-0">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${featStatus.badgeClass}">
+                                    ${featStatus.pulse ? '<span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>' : '<i class="ph-fill ph-sparkle text-[10px]"></i>'}
+                                    ${escapeHtml(featCountdown)}
+                                </span>
+                                <span class="text-[11px] font-bold text-brand-600">${escapeHtml((featured.tanggal || '') + ' ' + (featured.bulan || ''))}</span>
+                            </div>
+                            <h4 class="font-extrabold text-gray-900 text-sm sm:text-base leading-snug line-clamp-1 group-hover:text-brand-600 transition capitalize">${escapeHtml(featured.judul || '')}</h4>
+                            ${featured.deskripsi ? `<p class="text-xs text-gray-500 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(featured.deskripsi)}</p>` : ''}
+                            <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-brand-100/70">
+                                <span class="text-xs text-gray-500 flex items-center gap-1 truncate capitalize">
+                                    <i class="ph-fill ph-map-pin text-cyan-500 text-xs shrink-0"></i> ${escapeHtml(featured.lokasi || '-')}
+                                </span>
+                                <span class="text-[11px] font-bold text-brand-600 flex items-center gap-1 shrink-0 group-hover:translate-x-0.5 transition">
+                                    Detail <i class="ph-bold ph-arrow-right text-[10px]"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+
+            const restHtml = evList.slice(1, 8).map(ev => {
+                const st = getEventStatusInfo(ev);
+                return `
                 <div onclick="navigate('detail-event', ${ev.id})"
-                     class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-100 cursor-pointer transition group">
-                    <div class="text-center w-12 shrink-0">
-                        <div class="text-xl font-extrabold text-brand-600 leading-none">${ev.tanggal || ''}</div>
-                        <div class="text-[9px] font-bold text-gray-400 uppercase tracking-widest bg-gray-100 rounded-sm mt-0.5 px-1">${ev.bulan || ''}</div>
+                     class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-100 cursor-pointer transition group">
+                    <div class="text-center w-12 shrink-0 bg-brand-50/70 rounded-xl py-1.5 px-1">
+                        <div class="text-lg font-extrabold text-brand-600 leading-none">${escapeHtml(ev.tanggal || '')}</div>
+                        <div class="text-[9px] font-bold text-gray-500 uppercase tracking-wider mt-0.5 truncate">${escapeHtml(ev.bulan || '')}</div>
                     </div>
-                    <div class="w-px h-10 bg-gray-100 shrink-0"></div>
                     <div class="flex-grow min-w-0">
-                        <p class="font-bold text-gray-900 text-sm truncate group-hover:text-brand-600 transition">${ev.judul || ''}</p>
-                        <p class="text-xs text-gray-400 flex items-center gap-1 mt-0.5"><i class="ph-fill ph-map-pin text-gray-300 text-[10px]"></i> ${ev.lokasi || ''}</p>
+                        <div class="flex items-center gap-1.5">
+                            <p class="font-bold text-gray-900 text-sm truncate group-hover:text-brand-600 transition capitalize">${escapeHtml(ev.judul || '')}</p>
+                            <span class="${st.badgeClass} text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0">${escapeHtml(st.label)}</span>
+                        </div>
+                        <p class="text-xs text-gray-400 flex items-center gap-1 mt-0.5 capitalize truncate"><i class="ph-fill ph-map-pin text-cyan-400 text-[10px]"></i> ${escapeHtml(ev.lokasi || '-')}</p>
                     </div>
-                    <i class="ph ph-arrow-right text-gray-300 group-hover:text-brand-400 transition shrink-0"></i>
-                </div>`).join('');
+                    <i class="ph ph-arrow-right text-gray-300 group-hover:text-brand-500 group-hover:translate-x-0.5 transition shrink-0"></i>
+                </div>`;
+            }).join('');
+
+            container.innerHTML = featuredHtml + (restHtml ? `<div class="space-y-1 pt-1">${restHtml}</div>` : '');
         }
 
         function setEventTab(tab) {
@@ -8537,19 +8826,38 @@
         }
 
         function applyEventFilter(reset = false) {
+            const searchInp = document.getElementById('filter-event-search');
+            const statusSel = document.getElementById('filter-event-status');
             const bulanSel = document.getElementById('filter-event-bulan');
             const lokasiSel = document.getElementById('filter-event-lokasi');
-            if (reset) { if (bulanSel) bulanSel.value = ''; if (lokasiSel) lokasiSel.value = ''; }
+            if (reset) {
+                if (searchInp) searchInp.value = '';
+                if (statusSel) statusSel.value = '';
+                if (bulanSel) bulanSel.value = '';
+                if (lokasiSel) lokasiSel.value = '';
+            }
             renderEventGrid();
         }
 
         function renderEventGrid() {
+            const query = (document.getElementById('filter-event-search')?.value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('filter-event-status')?.value || '';
             const bulan = (document.getElementById('filter-event-bulan')?.value || '').toUpperCase();
             const lokasi = document.getElementById('filter-event-lokasi')?.value || '';
+
             let filtered = eventData.filter(ev => {
                 const matchBulan = !bulan || parseBulanIdx(ev.bulan) === parseBulanIdx(bulan);
                 const matchLokasi = !lokasi || ev.lokasi === lokasi;
-                return matchBulan && matchLokasi;
+                const matchQuery = !query ||
+                    (ev.judul || '').toLowerCase().includes(query) ||
+                    (ev.lokasi || '').toLowerCase().includes(query) ||
+                    (ev.deskripsi || '').toLowerCase().includes(query);
+                let matchStatus = true;
+                if (statusFilter) {
+                    const st = getEventStatusInfo(ev);
+                    matchStatus = statusFilter === 'upcoming' ? !st.isPast : st.isPast;
+                }
+                return matchBulan && matchLokasi && matchQuery && matchStatus;
             });
 
             const grid = document.getElementById('grid-all-event');
@@ -8557,7 +8865,7 @@
             const count = document.getElementById('event-grid-count');
             if (!grid) return;
 
-            if (count) count.textContent = `Menampilkan ${filtered.length} event`;
+            if (count) count.textContent = `Menampilkan ${filtered.length} dari ${eventData.length} event`;
 
             if (filtered.length === 0) {
                 grid.innerHTML = '';
@@ -8579,11 +8887,11 @@
             const gBtn = document.getElementById('view-grid-btn');
             const lBtn = document.getElementById('view-list-btn');
             if (gBtn) gBtn.className = mode === 'grid'
-                ? 'w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow'
-                : 'w-9 h-9 rounded-xl bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition';
+                ? 'w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center shadow-sm transition'
+                : 'w-8 h-8 rounded-lg text-gray-500 hover:text-gray-800 flex items-center justify-center transition';
             if (lBtn) lBtn.className = mode === 'list'
-                ? 'w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow'
-                : 'w-9 h-9 rounded-xl bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition';
+                ? 'w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center shadow-sm transition'
+                : 'w-8 h-8 rounded-lg text-gray-500 hover:text-gray-800 flex items-center justify-center transition';
             renderEventGrid();
         }
 
