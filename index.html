@@ -2462,6 +2462,39 @@
             </div>
         </div>
 
+        <!-- 6. Modal Detail Wisata (Peta Interaktif) -->
+        <div id="wisata-detail-modal"
+            class="fixed inset-0 bg-black/80 z-[200] hidden items-center justify-center p-2 sm:p-4 md:p-6 backdrop-blur-md overflow-y-auto"
+            onclick="closeWisataModal()">
+            <div id="wisata-modal-card"
+                class="bg-white rounded-3xl w-full max-w-lg lg:max-w-4xl xl:max-w-5xl overflow-hidden shadow-2xl transform transition-all relative my-3 sm:my-6 max-h-[92vh] flex flex-col"
+                onclick="event.stopPropagation()">
+                <!-- Rendered dynamically by JS -->
+            </div>
+        </div>
+
+        <!-- 7. Modal Detail Event (Peta Interaktif) -->
+        <div id="event-detail-modal"
+            class="fixed inset-0 bg-black/80 z-[200] hidden items-center justify-center p-2 sm:p-4 md:p-6 backdrop-blur-md overflow-y-auto"
+            onclick="closeEventModal()">
+            <div id="event-modal-card"
+                class="bg-white rounded-3xl w-full max-w-lg lg:max-w-4xl xl:max-w-5xl overflow-hidden shadow-2xl transform transition-all relative my-3 sm:my-6 max-h-[92vh] flex flex-col"
+                onclick="event.stopPropagation()">
+                <!-- Rendered dynamically by JS -->
+            </div>
+        </div>
+
+        <!-- 8. Modal Detail Ekraf (Peta Interaktif) -->
+        <div id="ekraf-detail-modal"
+            class="fixed inset-0 bg-black/80 z-[200] hidden items-center justify-center p-2 sm:p-4 md:p-6 backdrop-blur-md overflow-y-auto"
+            onclick="closeEkrafModal()">
+            <div id="ekraf-modal-card"
+                class="bg-white rounded-3xl w-full max-w-lg lg:max-w-4xl xl:max-w-5xl overflow-hidden shadow-2xl transform transition-all relative my-3 sm:my-6 max-h-[92vh] flex flex-col"
+                onclick="event.stopPropagation()">
+                <!-- Rendered dynamically by JS -->
+            </div>
+        </div>
+
         <!-- ==================== VIEW: TENTANG ==================== -->
         <section id="view-tentang" class="page-view bg-gray-50 min-h-screen">
             <!-- ── HERO HEADER TENTANG ── -->
@@ -4767,7 +4800,7 @@
 
     <!-- Lightbox Modal -->
     <div id="lightbox-modal"
-        class="fixed inset-0 bg-black/90 z-[200] hidden items-center justify-center backdrop-blur-md transition-all duration-300"
+        class="fixed inset-0 bg-black/90 z-[250] hidden items-center justify-center backdrop-blur-md transition-all duration-300"
         onclick="closeLightbox()">
         <button onclick="closeLightbox()"
             class="absolute top-4 right-4 text-white/80 hover:text-white bg-black/50 hover:bg-black/80 w-11 h-11 rounded-full flex items-center justify-center text-2xl transition z-20 shadow-lg"><i
@@ -6953,52 +6986,6 @@
         }
 
         async function deleteEkraf(id) {
-            if (!confirm("Hapus data ekraf ini?")) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { error } = await supabaseClient.from('ekraf').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data ekraf berhasil dihapus.", "success");
-                    await fetchRealData();
-                    renderAllViews();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                ekrafData = ekrafData.filter(e => e.id != id);
-                renderAllViews();
-            }
-        }
-
-        function switchAdminTab(tab) {
-            activeAdminTab = tab || 'wisata';
-            const forms = {
-                beranda: 'admin-form-beranda',
-                wisata: 'admin-form-wisata',
-                event: 'admin-form-event',
-                ekraf: 'admin-form-ekraf',
-                kuliner: 'admin-form-kuliner',
-                belanja: 'admin-form-belanja',
-                penginapan: 'admin-form-penginapan',
-                paket: 'admin-form-paket',
-                biro: 'admin-form-biro',
-                kontak: 'admin-form-kontak'
-            };
-            const tables = {
-                beranda: null,
-                wisata: 'table-wisata-container',
-                event: 'table-event-container',
-                ekraf: 'table-ekraf-container',
-                kuliner: 'table-kuliner-container',
-                belanja: 'table-belanja-container',
-                penginapan: 'table-penginapan-container',
-                paket: 'table-paket-container',
-                biro: 'table-biro-container',
-                kontak: null
-            };
-            const tabs = {
-                beranda: 'tab-beranda',
-                wisata: 'tab-wisata',
-                event: 'tab-event',
-                ekraf: 'tab-ekraf',
                 kuliner: 'tab-kuliner',
                 belanja: 'tab-belanja',
                 penginapan: 'tab-penginapan',
@@ -8645,6 +8632,339 @@
         }
 
         // ---------------------------------------------------------
+        // POPUP MODALS UNTUK PETA INTERAKTIF: WISATA, EVENT & EKRAF
+        // ---------------------------------------------------------
+        function openPopupModalShell(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePopupModalShell(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderPopupModalGallery(galeriList, iconColorClass = 'text-brand-500') {
+            if (!galeriList || galeriList.length === 0) return '';
+            return `
+                <div class="pt-2 border-t border-gray-100">
+                    <p class="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider mb-2.5 flex items-center gap-1.5">
+                        <i class="ph-fill ph-images ${iconColorClass} text-sm"></i> Galeri Foto (${galeriList.length}) <span class="text-[10px] font-normal text-gray-400 normal-case">(Klik foto untuk melihat ukuran penuh)</span>
+                    </p>
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        ${galeriList.map((url, i) => `
+                            <div onclick="event.stopPropagation(); openModalGaleriLightbox(${i})"
+                                 class="relative group overflow-hidden rounded-xl bg-gray-100 cursor-pointer aspect-square border border-gray-200/80 shadow-sm">
+                                <img src="${optimizeImage(url, 400)}" alt="Galeri ${i + 1}" class="w-full h-full object-cover group-hover:scale-110 transition duration-300" onerror="this.parentElement.style.display='none'">
+                                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition flex items-center justify-center">
+                                    <i class="ph-bold ph-magnifying-glass-plus text-white opacity-0 group-hover:opacity-100 transition text-xl drop-shadow"></i>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+        }
+
+        async function hydrateModalFullRecord(tableName, dataArray, id, modalId, cardId, renderFn) {
+            const existing = dataArray.find(item => item.id == id);
+            if (!existing || Array.isArray(existing.galeri) || !isSupabaseConnected) return;
+            try {
+                const { data: fullData, error } = await supabaseClient.from(tableName).select('*').eq('id', id).single();
+                if (!error && fullData) {
+                    const idx = dataArray.findIndex(item => item.id == id);
+                    if (idx !== -1) dataArray[idx] = fullData;
+                    const modal = document.getElementById(modalId);
+                    const card = document.getElementById(cardId);
+                    if (modal && !modal.classList.contains('hidden') && card && card.dataset.activeId == String(id)) {
+                        renderFn(fullData);
+                    }
+                }
+            } catch (err) {
+                console.error(`Error fetching full ${tableName} modal data:`, err);
+            }
+        }
+
+        function renderWisataModalCard(w) {
+            const card = document.getElementById('wisata-modal-card');
+            if (!card || !w) return;
+            card.dataset.activeId = String(w.id);
+            const galeriList = (w.galeri && w.galeri.length > 0) ? w.galeri : (w.foto ? [w.foto] : []);
+            window.currentModalGaleri = galeriList;
+            const mapsHref = isValidHttpUrl(w.maps) ? w.maps.trim() : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((w.nama || '') + ' ' + (w.lokasi || '') + ' Batang')}`;
+            const hasFoto = w.foto && String(w.foto).trim() !== '';
+
+            card.innerHTML = `
+                <button onclick="event.stopPropagation(); closeWisataModal()"
+                        class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 bg-black/75 hover:bg-black text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full backdrop-blur-md flex items-center justify-center transition-all duration-200 shadow-2xl border border-white/30 hover:scale-110 active:scale-95 cursor-pointer"
+                        aria-label="Tutup Popup">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+
+                <div class="lg:grid lg:grid-cols-12 overflow-y-auto max-h-[92vh]">
+                    <div ${galeriList.length > 0 ? 'onclick="openModalGaleriLightbox(0)"' : ''} class="lg:col-span-5 relative h-60 sm:h-72 lg:h-full lg:min-h-[460px] overflow-hidden bg-gradient-to-br from-brand-800 via-brand-700 to-cyan-600 ${galeriList.length > 0 ? 'cursor-pointer' : ''} group">
+                        ${hasFoto ? `<img src="${optimizeImage(w.foto, 800)}" alt="${escapeHtml(w.nama)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.style.display='none'">` : `<div class="w-full h-full flex items-center justify-center text-white/30"><i class="ph-duotone ph-mountains text-7xl"></i></div>`}
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
+                        ${galeriList.length > 0 ? `
+                        <div class="absolute top-4 left-4 bg-black/50 backdrop-blur-md text-white/90 text-[11px] font-extrabold px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 flex items-center gap-1.5 shadow-lg border border-white/20">
+                            <i class="ph-bold ph-magnifying-glass-plus text-cyan-300"></i> Lihat Foto Penuh
+                        </div>` : ''}
+                        <div class="absolute bottom-4 left-5 right-5 text-white pointer-events-none">
+                            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                                ${w.kategori ? `<span class="bg-brand-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">${escapeHtml(w.kategori)}</span>` : ''}
+                                ${w.sub_kategori ? `<span class="bg-cyan-500 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">${escapeHtml(w.sub_kategori)}</span>` : ''}
+                            </div>
+                            <h2 class="text-2xl lg:text-3xl font-black leading-tight drop-shadow capitalize">${escapeHtml(w.nama || '')}</h2>
+                            <p class="text-xs text-cyan-200/90 font-medium mt-1"><i class="ph-fill ph-map-pin text-cyan-400"></i> Kec. ${escapeHtml(w.lokasi || 'Batang')}</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 p-5 sm:p-6 lg:p-7 space-y-5">
+                        <div>
+                            <span class="text-xs font-bold text-brand-600 uppercase tracking-wider block mb-1">${escapeHtml(w.sub_kategori || w.kategori || 'Destinasi Wisata')}</span>
+                            <p class="text-gray-600 text-sm leading-relaxed whitespace-pre-line">${escapeHtml(w.deskripsi || 'Destinasi wisata unggulan di Kabupaten Batang.')}</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-brand-50/70 p-4 rounded-2xl border border-brand-100">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Harga Tiket</p>
+                                <p class="text-sm font-extrabold text-brand-900">${escapeHtml(w.harga || 'Gratis / Menyesuaikan')}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Jam Buka</p>
+                                <p class="text-sm font-extrabold text-gray-800">${escapeHtml(w.jam || 'Setiap Hari')}</p>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Kecamatan</p>
+                                <p class="text-sm font-extrabold text-gray-800">${escapeHtml(w.lokasi || '-')}</p>
+                            </div>
+                        </div>
+
+                        ${renderPopupModalGallery(galeriList, 'text-brand-500')}
+                        ${renderSocialAndContactSection(w, 'blue')}
+
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-xs space-y-1">
+                            <p class="font-bold text-gray-700 flex items-center gap-1.5"><i class="ph-fill ph-map-pin text-brand-500 text-base"></i> Lokasi Destinasi:</p>
+                            <p class="text-gray-600 pl-5 leading-relaxed">Kecamatan ${escapeHtml(w.lokasi || '-')}, Kabupaten Batang, Jawa Tengah</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                            <a ${w.telepon ? `href="https://wa.me/${encodeURIComponent(w.telepon)}" target="_blank" rel="noopener"` : `href="#" onclick="showToast('Nomor kontak belum tersedia.','info'); return false;"`}
+                               class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20">
+                                <i class="ph-fill ph-whatsapp-logo text-base"></i> Hubungi WA
+                            </a>
+                            <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer"
+                               class="w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+                                <i class="ph-fill ph-map-trifold text-base"></i> Buka Google Maps
+                            </a>
+                            <button type="button" onclick="closeWisataModal(); navigate('detail-wisata', ${w.id})"
+                               class="w-full bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <span>Halaman Lengkap</span> <i class="ph-bold ph-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function openWisataModal(id) {
+            const w = wisataData.find(item => item.id == id);
+            if (!w) return;
+            renderWisataModalCard(w);
+            openPopupModalShell('wisata-detail-modal');
+            hydrateModalFullRecord('wisata', wisataData, id, 'wisata-detail-modal', 'wisata-modal-card', renderWisataModalCard);
+        }
+
+        function closeWisataModal() {
+            closePopupModalShell('wisata-detail-modal');
+        }
+
+        function renderEventModalCard(ev) {
+            const card = document.getElementById('event-modal-card');
+            if (!card || !ev) return;
+            card.dataset.activeId = String(ev.id);
+            const galeriList = (ev.galeri && ev.galeri.length > 0) ? ev.galeri : (ev.foto ? [ev.foto] : []);
+            window.currentModalGaleri = galeriList;
+            const status = getEventStatusInfo(ev);
+            const range = getEventDateRange(ev);
+            const mapsHref = isValidHttpUrl(ev.maps) ? ev.maps.trim() : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((ev.judul || '') + ' ' + (ev.lokasi || '') + ' Batang')}`;
+            const hasFoto = ev.foto && String(ev.foto).trim() !== '';
+
+            card.innerHTML = `
+                <button onclick="event.stopPropagation(); closeEventModal()"
+                        class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 bg-black/75 hover:bg-black text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full backdrop-blur-md flex items-center justify-center transition-all duration-200 shadow-2xl border border-white/30 hover:scale-110 active:scale-95 cursor-pointer"
+                        aria-label="Tutup Popup">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+
+                <div class="lg:grid lg:grid-cols-12 overflow-y-auto max-h-[92vh]">
+                    <div ${galeriList.length > 0 ? 'onclick="openModalGaleriLightbox(0)"' : ''} class="lg:col-span-5 relative h-60 sm:h-72 lg:h-full lg:min-h-[460px] overflow-hidden bg-gradient-to-br from-brand-800 via-brand-700 to-cyan-500 ${galeriList.length > 0 ? 'cursor-pointer' : ''} group">
+                        ${hasFoto ? `<img src="${optimizeImage(ev.foto, 800)}" alt="${escapeHtml(ev.judul)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.style.display='none'">` : `<div class="w-full h-full flex flex-col items-center justify-center text-white/80 px-6 text-center"><div class="w-16 h-16 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center mb-3"><i class="ph-fill ph-calendar-star text-4xl"></i></div><p class="text-xs font-bold uppercase tracking-widest text-white/75">Agenda Event Batang</p></div>`}
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
+                        ${galeriList.length > 0 ? `
+                        <div class="absolute top-4 left-4 bg-black/50 backdrop-blur-md text-white/90 text-[11px] font-extrabold px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 flex items-center gap-1.5 shadow-lg border border-white/20">
+                            <i class="ph-bold ph-magnifying-glass-plus text-cyan-300"></i> Lihat Foto Penuh
+                        </div>` : ''}
+                        <div class="absolute bottom-4 left-5 right-5 text-white pointer-events-none">
+                            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                                <span class="${status.badgeClass} text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">${escapeHtml(status.label)}</span>
+                                ${(range && range.durasi > 1) ? `<span class="bg-cyan-500 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">${range.durasi} Hari</span>` : ''}
+                            </div>
+                            <h2 class="text-2xl lg:text-3xl font-black leading-tight drop-shadow capitalize">${escapeHtml(ev.judul || '')}</h2>
+                            <p class="text-xs text-cyan-200/90 font-medium mt-1 capitalize"><i class="ph-fill ph-map-pin text-cyan-400"></i> ${escapeHtml(ev.lokasi || 'Kabupaten Batang')}</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 p-5 sm:p-6 lg:p-7 space-y-5">
+                        <div>
+                            <span class="text-xs font-bold text-cyan-600 uppercase tracking-wider block mb-1">Agenda Kegiatan & Festival Batang</span>
+                            <p class="text-gray-600 text-sm leading-relaxed whitespace-pre-line">${escapeHtml(ev.deskripsi || 'Kegiatan dan festival unggulan di Kabupaten Batang.')}</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-cyan-50/70 p-4 rounded-2xl border border-cyan-100">
+                            <div class="col-span-2 sm:col-span-1">
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Jadwal</p>
+                                <p class="text-sm font-extrabold text-brand-900">${escapeHtml(ev.waktu || ((ev.tanggal || '') + ' ' + (ev.bulan || '')))}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Durasi</p>
+                                <p class="text-sm font-extrabold text-gray-800">${range ? `${range.durasi} Hari` : '1 Hari'}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Lokasi</p>
+                                <p class="text-sm font-extrabold text-gray-800 capitalize">${escapeHtml(ev.lokasi || '-')}</p>
+                            </div>
+                        </div>
+
+                        ${renderPopupModalGallery(galeriList, 'text-cyan-500')}
+
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-xs space-y-1">
+                            <p class="font-bold text-gray-700 flex items-center gap-1.5"><i class="ph-fill ph-map-pin text-cyan-500 text-base"></i> Lokasi Pelaksanaan:</p>
+                            <p class="text-gray-600 pl-5 leading-relaxed capitalize">${escapeHtml(ev.lokasi || 'Kabupaten Batang')}, Jawa Tengah</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                            <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer"
+                               class="w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+                                <i class="ph-fill ph-map-trifold text-base"></i> Buka Google Maps
+                            </a>
+                            <button type="button" onclick="closeEventModal(); navigate('detail-event', ${ev.id})"
+                               class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-brand-500/20">
+                                <span>Lihat Halaman Detail</span> <i class="ph-bold ph-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function openEventModal(id) {
+            const ev = eventData.find(item => item.id == id);
+            if (!ev) return;
+            renderEventModalCard(ev);
+            openPopupModalShell('event-detail-modal');
+            hydrateModalFullRecord('events', eventData, id, 'event-detail-modal', 'event-modal-card', renderEventModalCard);
+        }
+
+        function closeEventModal() {
+            closePopupModalShell('event-detail-modal');
+        }
+
+        function renderEkrafModalCard(ek) {
+            const card = document.getElementById('ekraf-modal-card');
+            if (!card || !ek) return;
+            card.dataset.activeId = String(ek.id);
+            const galeriList = (ek.galeri && ek.galeri.length > 0) ? ek.galeri : (ek.foto ? [ek.foto] : []);
+            window.currentModalGaleri = galeriList;
+            const mapsHref = isValidHttpUrl(ek.maps) ? ek.maps.trim() : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((ek.brand || '') + ' ' + (ek.lokasi || '') + ' Batang')}`;
+            const hasFoto = ek.foto && String(ek.foto).trim() !== '';
+
+            card.innerHTML = `
+                <button onclick="event.stopPropagation(); closeEkrafModal()"
+                        class="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 bg-black/75 hover:bg-black text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full backdrop-blur-md flex items-center justify-center transition-all duration-200 shadow-2xl border border-white/30 hover:scale-110 active:scale-95 cursor-pointer"
+                        aria-label="Tutup Popup">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+
+                <div class="lg:grid lg:grid-cols-12 overflow-y-auto max-h-[92vh]">
+                    <div ${galeriList.length > 0 ? 'onclick="openModalGaleriLightbox(0)"' : ''} class="lg:col-span-5 relative h-60 sm:h-72 lg:h-full lg:min-h-[460px] overflow-hidden bg-gradient-to-br from-amber-700 via-orange-600 to-amber-500 ${galeriList.length > 0 ? 'cursor-pointer' : ''} group">
+                        ${hasFoto ? `<img src="${optimizeImage(ek.foto, 800)}" alt="${escapeHtml(ek.brand)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.style.display='none'">` : `<div class="w-full h-full flex items-center justify-center text-white/35"><i class="ph-duotone ph-storefront text-7xl"></i></div>`}
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
+                        ${galeriList.length > 0 ? `
+                        <div class="absolute top-4 left-4 bg-black/50 backdrop-blur-md text-white/90 text-[11px] font-extrabold px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition duration-300 flex items-center gap-1.5 shadow-lg border border-white/20">
+                            <i class="ph-bold ph-magnifying-glass-plus text-amber-300"></i> Lihat Foto Penuh
+                        </div>` : ''}
+                        <div class="absolute bottom-4 left-5 right-5 text-white pointer-events-none">
+                            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                                ${ek.subsektor ? `<span class="bg-amber-500 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow">${escapeHtml(ek.subsektor)}</span>` : ''}
+                                <span class="bg-black/55 backdrop-blur-md text-amber-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">Ekraf Batang</span>
+                            </div>
+                            <h2 class="text-2xl lg:text-3xl font-black leading-tight drop-shadow capitalize">${escapeHtml(ek.brand || '')}</h2>
+                            <p class="text-xs text-amber-200/90 font-medium mt-1"><i class="ph-fill ph-map-pin text-amber-400"></i> Kec. ${escapeHtml(ek.lokasi || 'Batang')}</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 p-5 sm:p-6 lg:p-7 space-y-5">
+                        <div>
+                            <span class="text-xs font-bold text-amber-600 uppercase tracking-wider block mb-1">${escapeHtml(ek.subsektor || 'Ekonomi Kreatif')}</span>
+                            <p class="text-gray-600 text-sm leading-relaxed whitespace-pre-line">${escapeHtml(ek.deskripsi || 'Pelaku ekonomi kreatif unggulan Kabupaten Batang.')}</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-amber-50/70 p-4 rounded-2xl border border-amber-100">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Pemilik / Owner</p>
+                                <p class="text-sm font-extrabold text-amber-900">${escapeHtml(ek.owner || '-')}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Subsektor</p>
+                                <p class="text-sm font-extrabold text-gray-800">${escapeHtml(ek.subsektor || '-')}</p>
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <p class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Kecamatan</p>
+                                <p class="text-sm font-extrabold text-gray-800">${escapeHtml(ek.lokasi || '-')}</p>
+                            </div>
+                        </div>
+
+                        ${renderPopupModalGallery(galeriList, 'text-amber-500')}
+                        ${renderSocialAndContactSection(ek, 'amber')}
+
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-xs space-y-1">
+                            <p class="font-bold text-gray-700 flex items-center gap-1.5"><i class="ph-fill ph-map-pin text-amber-500 text-base"></i> Alamat Usaha:</p>
+                            <p class="text-gray-600 pl-5 leading-relaxed">${escapeHtml(ek.alamat || (ek.lokasi ? 'Kecamatan ' + ek.lokasi + ', Batang' : 'Kabupaten Batang'))}</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                            <a ${ek.telepon ? `href="https://wa.me/${encodeURIComponent(ek.telepon)}" target="_blank" rel="noopener"` : `href="#" onclick="showToast('Nomor kontak belum tersedia.','info'); return false;"`}
+                               class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20">
+                                <i class="ph-fill ph-whatsapp-logo text-base"></i> Hubungi WA
+                            </a>
+                            <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener noreferrer"
+                               class="w-full bg-gray-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+                                <i class="ph-fill ph-map-trifold text-base"></i> Buka Google Maps
+                            </a>
+                            <button type="button" onclick="closeEkrafModal(); navigate('detail-ekraf', ${ek.id})"
+                               class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                                <span>Halaman Lengkap</span> <i class="ph-bold ph-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function openEkrafModal(id) {
+            const ek = ekrafData.find(item => item.id == id);
+            if (!ek) return;
+            renderEkrafModalCard(ek);
+            openPopupModalShell('ekraf-detail-modal');
+            hydrateModalFullRecord('ekraf', ekrafData, id, 'ekraf-detail-modal', 'ekraf-modal-card', renderEkrafModalCard);
+        }
+
+        function closeEkrafModal() {
+            closePopupModalShell('ekraf-detail-modal');
+        }
+
+        // ---------------------------------------------------------
         // INTERACTIVE CALENDAR & EVENT PAGE
         // ---------------------------------------------------------
         const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -9938,10 +10258,18 @@
 
         document.addEventListener('keydown', e => {
             const m = document.getElementById('lightbox-modal');
-            if (!m || m.classList.contains('hidden')) return;
-            if (e.key === 'ArrowLeft') lightboxPrev(e);
-            if (e.key === 'ArrowRight') lightboxNext(e);
-            if (e.key === 'Escape') closeLightbox();
+            if (m && !m.classList.contains('hidden')) {
+                if (e.key === 'ArrowLeft') lightboxPrev(e);
+                if (e.key === 'ArrowRight') lightboxNext(e);
+                if (e.key === 'Escape') closeLightbox();
+                return;
+            }
+            if (e.key === 'Escape') {
+                ['wisata-detail-modal', 'event-detail-modal', 'ekraf-detail-modal', 'kuliner-detail-modal', 'belanja-detail-modal', 'penginapan-detail-modal', 'paket-detail-modal', 'biro-detail-modal'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && !el.classList.contains('hidden')) closePopupModalShell(id);
+                });
+            }
         });
 
         // ---------------------------------------------------------
@@ -10183,7 +10511,7 @@
             };
 
             const cardWisataHtml = (w) => `
-                <div onclick="navigate('detail-wisata', ${w.id})" class="flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 cursor-pointer transition group">
+                <div onclick="openWisataModal(${w.id})" class="flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 cursor-pointer transition group">
                     <div class="w-12 h-12 rounded-lg overflow-hidden bg-white/10 shrink-0">
                         ${w.foto ? `<img src="${optimizeImage(w.foto, 100, 70)}" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full flex items-center justify-center"><i class="ph-fill ph-image text-white/30"></i></div>`}
                     </div>
@@ -10199,7 +10527,7 @@
                 </div>`;
 
             const cardEventHtml = (e) => `
-                <div onclick="navigate('detail-event', ${e.id})" class="flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 cursor-pointer transition group">
+                <div onclick="openEventModal(${e.id})" class="flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 cursor-pointer transition group">
                     <div class="w-12 h-12 rounded-lg overflow-hidden bg-white/10 shrink-0 flex flex-col justify-center items-center">
                         ${e.foto ? `<img src="${optimizeImage(e.foto, 100, 70)}" class="w-full h-full object-cover" loading="lazy">` : `<div class="text-cyan-400 font-bold text-sm leading-none">${escapeHtml(e.tanggal || '-')}</div><div class="text-[9px] uppercase tracking-wider text-white/50 mt-1">${escapeHtml(e.bulan || '-')}</div>`}
                     </div>
@@ -10215,7 +10543,7 @@
                 </div>`;
 
             const cardEkrafHtml = (ek) => `
-                <div onclick="navigate('detail-ekraf', ${ek.id})" class="flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 cursor-pointer transition group">
+                <div onclick="openEkrafModal(${ek.id})" class="flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 cursor-pointer transition group">
                     <div class="w-12 h-12 rounded-lg overflow-hidden bg-white/10 shrink-0">
                         ${ek.foto ? `<img src="${optimizeImage(ek.foto, 100, 70)}" class="w-full h-full object-cover" loading="lazy">` : `<div class="w-full h-full flex items-center justify-center"><i class="ph-fill ph-storefront text-white/30"></i></div>`}
                     </div>
