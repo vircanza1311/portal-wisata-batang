@@ -114,6 +114,9 @@
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <!-- D3.js for GeoJSON map projection -->
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+    <!-- Chart.js + DataLabels for Live Kunjungan Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 
     <style>
         /* Custom Scrollbar & Utility Classes */
@@ -598,10 +601,86 @@
                 </div>
             </div>
 
-            <!-- ═══ STATS TICKER (8 PORTAL CATEGORIES - MOBILE RESPONSIVE GRID) ═══ -->
+            <!-- ═══ STATS TICKER (LIVE KUNJUNGAN REAL-TIME + 8 PORTAL CATEGORIES) ═══ -->
             <div
                 class="relative bg-gradient-to-r from-[#0b1b36] via-[#0e274c] to-[#0b1b36] border-t border-b border-brand-700/50 shadow-2xl py-6 sm:py-8 overflow-hidden z-20">
                 <div class="max-w-7xl mx-auto px-3.5 sm:px-4 relative z-10">
+
+                    <!-- ── LIVE KUNJUNGAN REAL-TIME PANEL ── -->
+                    <div class="pb-6 mb-6 border-b border-white/10">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span id="live-kunjungan-badge"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    LIVE KUNJUNGAN
+                                </span>
+                                <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Statistik Kunjungan Wisata</h3>
+                                <span id="live-kunjungan-updated" class="text-[11px] text-white/55 font-medium">Menghubungkan data...</span>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <select id="live-kunjungan-year" onchange="onLiveKunjunganYearChange()" aria-label="Pilih Tahun Kunjungan"
+                                    class="bg-white/10 hover:bg-white/15 text-white text-xs font-bold border border-white/15 rounded-xl px-3 py-2 outline-none transition cursor-pointer [&>option]:text-gray-900">
+                                </select>
+                                <button type="button" onclick="refreshLiveKunjungan(true)" title="Muat Ulang Data Real-Time"
+                                    class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 hover:text-white flex items-center justify-center transition cursor-pointer shrink-0">
+                                    <i id="live-kunjungan-refresh-icon" class="ph-bold ph-arrows-clockwise text-sm"></i>
+                                </button>
+                                <button type="button" onclick="openKunjunganModal()"
+                                    class="inline-flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-brand-500 hover:from-cyan-400 hover:to-brand-400 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+                                    <span>Lihat Grafik & Tren</span>
+                                    <i class="ph-bold ph-chart-line-up text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5">
+                            <!-- Total Pengunjung Periode -->
+                            <div onclick="openKunjunganModal()"
+                                class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-brand-500/20 via-white/[0.07] to-cyan-500/10 hover:from-brand-500/30 hover:to-cyan-500/20 border border-cyan-400/25 transition cursor-pointer group shadow-md text-left min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="text-[10px] sm:text-xs text-cyan-200/85 font-bold uppercase tracking-wider truncate">Total Pengunjung</span>
+                                    <span id="live-kunj-yoy" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/25 shrink-0">—</span>
+                                </div>
+                                <p id="live-kunj-total" class="text-xl sm:text-3xl font-black text-white leading-none truncate">—</p>
+                                <p id="live-kunj-total-sub" class="text-[11px] text-white/60 font-medium mt-1.5 truncate">Menunggu sinkronisasi data</p>
+                            </div>
+
+                            <!-- Bulan Ini & Rata-rata -->
+                            <div onclick="openKunjunganModal()"
+                                class="p-3.5 sm:p-4 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 transition cursor-pointer group shadow-md text-left min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="text-[10px] sm:text-xs text-sky-200/85 font-bold uppercase tracking-wider truncate">Bulan Berjalan</span>
+                                    <i class="ph-fill ph-calendar-check text-sky-300 text-sm shrink-0"></i>
+                                </div>
+                                <p id="live-kunj-bulan" class="text-xl sm:text-3xl font-black text-white leading-none truncate">—</p>
+                                <p id="live-kunj-hari" class="text-[11px] text-white/60 font-medium mt-1.5 truncate">Hari ini: — • Rata-rata: —</p>
+                            </div>
+
+                            <!-- DTW Terpopuler -->
+                            <div onclick="openKunjunganModal()"
+                                class="p-3.5 sm:p-4 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 transition cursor-pointer group shadow-md text-left min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="text-[10px] sm:text-xs text-amber-200/85 font-bold uppercase tracking-wider truncate">Top DTW Terpopuler</span>
+                                    <i class="ph-fill ph-trophy text-amber-400 text-sm shrink-0"></i>
+                                </div>
+                                <p id="live-kunj-top-nama" class="text-base sm:text-xl font-black text-white leading-tight truncate pt-0.5">—</p>
+                                <p id="live-kunj-top-sub" class="text-[11px] text-emerald-300/90 font-semibold mt-1.5 truncate">—</p>
+                            </div>
+
+                            <!-- Wisnus & Kunjungan Event -->
+                            <div onclick="openKunjunganModal('event')"
+                                class="p-3.5 sm:p-4 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 transition cursor-pointer group shadow-md text-left min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="text-[10px] sm:text-xs text-emerald-200/85 font-bold uppercase tracking-wider truncate">Event & Komposisi</span>
+                                    <i class="ph-fill ph-sparkle text-emerald-300 text-sm shrink-0"></i>
+                                </div>
+                                <p id="live-kunj-wisnus" class="text-xl sm:text-2xl font-black text-white leading-none truncate pt-0.5">—</p>
+                                <p id="live-kunj-event-sub" class="text-[11px] text-white/60 font-medium mt-1.5 truncate">Klik untuk lihat grafik lengkap →</p>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5">
                         <!-- Wisata -->
                         <div onclick="navigate('wisata')"
@@ -2492,6 +2571,215 @@
                 class="bg-white rounded-3xl w-full max-w-lg lg:max-w-4xl xl:max-w-5xl overflow-hidden shadow-2xl transform transition-all relative my-3 sm:my-6 max-h-[92vh] flex flex-col"
                 onclick="event.stopPropagation()">
                 <!-- Rendered dynamically by JS -->
+            </div>
+        </div>
+
+        <!-- 9. Modal Visualisasi Data Kunjungan Real-Time (Google Apps Script) -->
+        <div id="kunjungan-detail-modal"
+            class="fixed inset-0 bg-black/80 z-[200] hidden items-center justify-center p-2 sm:p-4 md:p-6 backdrop-blur-md overflow-y-auto"
+            onclick="closeKunjunganModal()">
+            <div class="bg-slate-50 rounded-3xl w-full max-w-6xl overflow-hidden shadow-2xl transform transition-all relative my-3 sm:my-6 max-h-[93vh] flex flex-col border border-white/20"
+                onclick="event.stopPropagation()">
+                <!-- Modal Header -->
+                <div class="bg-gradient-to-r from-[#0b1b36] via-[#0e274c] to-brand-800 px-5 sm:px-7 py-5 text-white shrink-0 border-b border-white/10">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap mb-1.5">
+                                <span id="modal-kunj-live-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Real-Time Sync
+                                </span>
+                                <span id="modal-kunj-updated" class="text-[11px] text-white/65 font-medium">Terhubung ke Pendataan Disparpora</span>
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-black tracking-tight">Visualisasi Data Kunjungan Wisata</h3>
+                            <p class="text-xs sm:text-sm text-white/70 mt-0.5">Analisis tren dan distribusi kunjungan wisata Kabupaten Batang</p>
+                        </div>
+                        <button type="button" onclick="closeKunjunganModal()"
+                            class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white transition shrink-0 cursor-pointer"
+                            aria-label="Tutup Modal">
+                            <i class="ph-bold ph-x text-lg"></i>
+                        </button>
+                    </div>
+
+                    <!-- Tab Switcher -->
+                    <div class="flex items-center gap-2 mt-4">
+                        <button type="button" id="modal-tab-kunj-dtw" onclick="switchKunjunganModalTab('dtw')"
+                            class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-brand-800 shadow transition cursor-pointer flex items-center gap-1.5">
+                            <i class="ph-fill ph-map-pin-area"></i> Visualisasi DTW
+                        </button>
+                        <button type="button" id="modal-tab-kunj-event" onclick="switchKunjunganModalTab('event')"
+                            class="px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-white/80 hover:bg-white/20 transition cursor-pointer flex items-center gap-1.5">
+                            <i class="ph-fill ph-calendar-star"></i> Visualisasi Event
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Body (scrollable) -->
+                <div class="p-4 sm:p-6 overflow-y-auto space-y-5 flex-grow">
+                    <!-- Notice if GAS URL not configured yet -->
+                    <div id="modal-kunj-setup-notice" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-2.5">
+                            <i class="ph-fill ph-plugs text-amber-600 text-lg shrink-0 mt-0.5"></i>
+                            <div>
+                                <p class="font-bold">URL Web App Google Apps Script belum dipasang</p>
+                                <p class="text-amber-700 mt-0.5">Deploy ulang <code class="bg-amber-100 px-1 rounded">code.gs</code> sebagai Web App lalu isi URL <code class="bg-amber-100 px-1 rounded">/exec</code> pada konstanta <code class="bg-amber-100 px-1 rounded">GAS_KUNJUNGAN_API_URL</code> di <code class="bg-amber-100 px-1 rounded">index.html</code>.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 1: VISUALISASI DTW -->
+                    <div id="modal-kunj-dtw-panel" class="space-y-5">
+                        <!-- Filters -->
+                        <div class="flex flex-wrap items-center gap-2.5 bg-white p-3.5 rounded-2xl border border-gray-200/80 shadow-sm">
+                            <select id="modal-kunj-tahun" onchange="fetchKunjunganModalData()"
+                                class="border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:border-brand-500">
+                            </select>
+                            <select id="modal-kunj-bulan" onchange="fetchKunjunganModalData()"
+                                class="border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:border-brand-500">
+                                <option value="">Semua Bulan</option>
+                                <option value="1">Januari</option>
+                                <option value="2">Februari</option>
+                                <option value="3">Maret</option>
+                                <option value="4">April</option>
+                                <option value="5">Mei</option>
+                                <option value="6">Juni</option>
+                                <option value="7">Juli</option>
+                                <option value="8">Agustus</option>
+                                <option value="9">September</option>
+                                <option value="10">Oktober</option>
+                                <option value="11">November</option>
+                                <option value="12">Desember</option>
+                            </select>
+                            <select id="modal-kunj-dtw" onchange="fetchKunjunganModalData()"
+                                class="border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:border-brand-500 flex-grow sm:flex-grow-0 min-w-[180px]">
+                                <option value="">Semua DTW</option>
+                            </select>
+                            <div class="ml-auto flex items-center gap-2">
+                                <button type="button" onclick="fetchKunjunganModalData(true)"
+                                    class="px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold border border-brand-200 transition flex items-center gap-1.5 cursor-pointer">
+                                    <i id="modal-kunj-refresh-icon" class="ph-bold ph-arrows-clockwise"></i> Segarkan
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- KPI Grid -->
+                        <div id="modal-kunj-kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                            <!-- Injected via JS -->
+                        </div>
+
+                        <!-- Insight Otomatis -->
+                        <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 sm:p-5">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h4 class="font-extrabold text-gray-900 text-sm sm:text-base flex items-center gap-2">
+                                        <i class="ph-fill ph-sparkle text-brand-600"></i> Insight Otomatis
+                                    </h4>
+                                    <p class="text-xs text-gray-400">Ringkasan cepat berdasarkan filter aktif</p>
+                                </div>
+                            </div>
+                            <div id="modal-kunj-insights" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                <!-- Injected via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Tren Bulanan (Full width) -->
+                        <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 sm:p-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                                <div>
+                                    <h4 class="font-extrabold text-gray-900 text-sm sm:text-base flex items-center gap-2">
+                                        <i class="ph-fill ph-chart-line-up text-brand-600"></i> Tren Kunjungan Bulanan
+                                    </h4>
+                                    <p class="text-xs text-gray-400">Total kunjungan per bulan pada tahun & DTW terpilih</p>
+                                </div>
+                                <div class="bg-gradient-to-r from-brand-600 to-cyan-500 text-white px-4 py-2 rounded-xl shadow-md text-center shrink-0">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-white/80">Total Setahun</p>
+                                    <p id="modal-kunj-tren-total" class="text-base sm:text-lg font-black leading-tight">—</p>
+                                </div>
+                            </div>
+                            <div class="relative h-72 sm:h-80 w-full">
+                                <canvas id="portal-chart-tren"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Top 10 & Distribusi (2 Columns) -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 sm:p-5">
+                                <h4 class="font-extrabold text-gray-900 text-sm sm:text-base flex items-center gap-2">
+                                    <i class="ph-fill ph-medal text-amber-500"></i> Top 10 DTW Terpopuler
+                                </h4>
+                                <p class="text-xs text-gray-400 mb-3">Berdasarkan total kunjungan periode terpilih</p>
+                                <div class="relative h-72 sm:h-80 w-full">
+                                    <canvas id="portal-chart-top10"></canvas>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 sm:p-5">
+                                <h4 class="font-extrabold text-gray-900 text-sm sm:text-base flex items-center gap-2">
+                                    <i class="ph-fill ph-chart-donut text-cyan-600"></i> Distribusi Kunjungan
+                                </h4>
+                                <p class="text-xs text-gray-400 mb-3">Persentase kontribusi per DTW</p>
+                                <div class="relative h-72 sm:h-80 w-full">
+                                    <canvas id="portal-chart-pie"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Wisnus vs Wisman (Full width) -->
+                        <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 sm:p-5">
+                            <h4 class="font-extrabold text-gray-900 text-sm sm:text-base flex items-center gap-2">
+                                <i class="ph-fill ph-users-three text-emerald-600"></i> Wisnus vs Wisman per Bulan
+                            </h4>
+                            <p class="text-xs text-gray-400 mb-3">Komposisi wisatawan nusantara dan mancanegara</p>
+                            <div class="relative h-64 sm:h-72 w-full">
+                                <canvas id="portal-chart-wisatawan"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: VISUALISASI EVENT -->
+                    <div id="modal-kunj-event-panel" class="hidden space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-gray-200/80 shadow-sm">
+                            <div class="flex items-center gap-2.5">
+                                <select id="modal-kunj-event-tahun" onchange="fetchKunjunganModalData()"
+                                    class="border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:border-brand-500">
+                                </select>
+                                <span class="text-xs text-gray-400 hidden sm:inline">Statistik kunjungan agenda & festival Batang</span>
+                            </div>
+                            <button type="button" onclick="fetchKunjunganModalData(true)"
+                                class="px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold border border-brand-200 transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="ph-bold ph-arrows-clockwise"></i> Segarkan
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total Pengunjung Event (Tahun Terpilih)</p>
+                                <p id="modal-kunj-ev-total" class="text-2xl font-black text-brand-700 mt-1">—</p>
+                            </div>
+                            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total Event Terdata</p>
+                                <p id="modal-kunj-ev-count" class="text-2xl font-black text-emerald-600 mt-1">—</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 sm:p-5">
+                                <h4 class="font-extrabold text-gray-900 text-sm sm:text-base flex items-center gap-2 mb-3">
+                                    <i class="ph-fill ph-chart-bar text-emerald-600"></i> Tren Kunjungan Event Bulanan
+                                </h4>
+                                <div class="relative h-72 w-full">
+                                    <canvas id="portal-chart-event-tren"></canvas>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 sm:p-5">
+                                <h4 class="font-extrabold text-gray-900 text-sm sm:text-base flex items-center gap-2 mb-3">
+                                    <i class="ph-fill ph-chart-pie-slice text-brand-600"></i> Distribusi Jenis Event
+                                </h4>
+                                <div class="relative h-72 w-full">
+                                    <canvas id="portal-chart-event-pie"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -4887,6 +5175,13 @@
         const SUPABASE_URL = 'https://puitcehmhgizfioeybsz.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1aXRjZWhtaGdpemZpb2V5YnN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4NTc1NDUsImV4cCI6MjA5MzQzMzU0NX0.d0P4ltoa_f65_PNXzwTDFGsSTz4rGGh7O9XwKiIblvc';
 
+        // ---------------------------------------------------------
+        // 2B. GOOGLE APPS SCRIPT — DATA KUNJUNGAN REAL-TIME
+        // Tempel URL Web App (/exec) hasil deploy code.gs di bawah ini:
+        // ---------------------------------------------------------
+        const GAS_KUNJUNGAN_API_URL = 'https://script.google.com/macros/s/AKfycbz985ydit_ccW58UCWDw0IwaxBzEipLimrPw0l7pKOWXGj6nNRDRgMJm6v2V-jH079W/exec';
+        const KUNJUNGAN_CACHE_KEY = 'dolan_batang_live_kunjungan_v1';
+
         let supabaseClient = null;
         let isSupabaseConnected = false;
         let currentAdminUser = null;
@@ -5069,6 +5364,8 @@
             initHeroSlideshow();
             // Initialize browser history support — handle URL hash & replaceState
             handleInitialHash();
+            // Muat statistik kunjungan real-time dari Google Apps Script (non-blocking)
+            initLiveKunjungan();
         }
 
         // ══════════════════════════════════════════════════════════════
@@ -6573,432 +6870,345 @@
         let editPaketId = null;
         let editBiroId = null;
 
-        async function editKuliner(id) {
-            let data = kulinerData.find(k => k.id == id);
-            if (!data) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('kuliner').select('*').eq('id', id).single();
-                    if (!error && fullData) data = fullData;
-                } catch (err) { console.error("Error fetching kuliner:", err); }
-            }
-            editKulinerId = id;
-            document.getElementById('inp-kuliner-nama').value = data.nama || '';
-            document.getElementById('inp-kuliner-jenis').value = data.jenis || '';
-            document.getElementById('inp-kuliner-lokasi').value = data.lokasi || '';
-            document.getElementById('inp-kuliner-harga').value = data.harga_range || '';
-            document.getElementById('inp-kuliner-jam').value = data.jam_operasional || '';
-            document.getElementById('inp-kuliner-foto').value = data.foto || '';
-            document.getElementById('inp-kuliner-telepon').value = data.telepon || '';
-            document.getElementById('inp-kuliner-maps').value = data.maps || '';
-            if (document.getElementById('inp-kuliner-email')) document.getElementById('inp-kuliner-email').value = data.email || '';
-            if (document.getElementById('inp-kuliner-website')) document.getElementById('inp-kuliner-website').value = data.website || '';
-            if (document.getElementById('inp-kuliner-instagram')) document.getElementById('inp-kuliner-instagram').value = data.instagram || '';
-            if (document.getElementById('inp-kuliner-tiktok')) document.getElementById('inp-kuliner-tiktok').value = data.tiktok || '';
-            if (document.getElementById('inp-kuliner-facebook')) document.getElementById('inp-kuliner-facebook').value = data.facebook || '';
-            document.getElementById('inp-kuliner-desc').value = data.deskripsi || '';
-
-            resetKulinerGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addKulinerGaleriInput(url));
-            } else { addKulinerGaleriInput(); }
-            document.getElementById('btn-submit-kuliner').innerText = "Update Data Kuliner ke Supabase";
-            switchAdminTab('kuliner');
-            window.scrollTo(0, 0);
+        function setInputValue(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.value = (val === undefined || val === null) ? '' : val;
         }
 
-        async function deleteKuliner(id) {
-            if (!confirm("Hapus data kuliner ini?")) return;
-            if (isSupabaseConnected) {
+        function populateAdminGaleri(rawGaleri, resetFn, addFn) {
+            if (typeof resetFn === 'function') resetFn();
+            let list = [];
+            if (Array.isArray(rawGaleri)) {
+                list = rawGaleri;
+            } else if (typeof rawGaleri === 'string' && rawGaleri.trim()) {
                 try {
-                    const { error } = await supabaseClient.from('kuliner').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data kuliner berhasil dihapus.", "success");
-                    await fetchRealData(); renderAllViews(); filterKuliner();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                kulinerData = kulinerData.filter(k => k.id != id);
-                renderAllViews(); filterKuliner();
-            }
-        }
-
-        async function editBelanja(id) {
-            let data = belanjaData.find(b => b.id == id);
-            if (!data) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('belanja_oleholeh').select('*').eq('id', id).single();
-                    if (!error && fullData) data = fullData;
-                } catch (err) { console.error("Error fetching belanja:", err); }
-            }
-            editBelanjaId = id;
-            document.getElementById('inp-belanja-nama').value = data.nama_toko || '';
-            document.getElementById('inp-belanja-kategori').value = data.kategori || 'Oleh-Oleh Makanan';
-            document.getElementById('inp-belanja-produk').value = data.produk_unggulan || '';
-            document.getElementById('inp-belanja-lokasi').value = data.lokasi || '';
-            document.getElementById('inp-belanja-foto').value = data.foto || '';
-            document.getElementById('inp-belanja-telepon').value = data.telepon || '';
-            document.getElementById('inp-belanja-maps').value = data.maps || '';
-            if (document.getElementById('inp-belanja-email')) document.getElementById('inp-belanja-email').value = data.email || '';
-            if (document.getElementById('inp-belanja-website')) document.getElementById('inp-belanja-website').value = data.website || '';
-            if (document.getElementById('inp-belanja-instagram')) document.getElementById('inp-belanja-instagram').value = data.instagram || '';
-            if (document.getElementById('inp-belanja-tiktok')) document.getElementById('inp-belanja-tiktok').value = data.tiktok || '';
-            if (document.getElementById('inp-belanja-facebook')) document.getElementById('inp-belanja-facebook').value = data.facebook || '';
-            document.getElementById('inp-belanja-desc').value = data.deskripsi || '';
-
-            resetBelanjaGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addBelanjaGaleriInput(url));
-            } else { addBelanjaGaleriInput(); }
-            document.getElementById('btn-submit-belanja').innerText = "Update Data Belanja ke Supabase";
-            switchAdminTab('belanja');
-            window.scrollTo(0, 0);
-        }
-
-        async function deleteBelanja(id) {
-            if (!confirm("Hapus data belanja ini?")) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { error } = await supabaseClient.from('belanja_oleholeh').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data belanja berhasil dihapus.", "success");
-                    await fetchRealData(); renderAllViews(); filterBelanja();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                belanjaData = belanjaData.filter(b => b.id != id);
-                renderAllViews(); filterBelanja();
-            }
-        }
-
-        async function editPenginapan(id) {
-            let data = penginapanData.find(p => p.id == id);
-            if (!data) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('penginapan').select('*').eq('id', id).single();
-                    if (!error && fullData) data = fullData;
-                } catch (err) { console.error("Error fetching penginapan:", err); }
-            }
-            editPenginapanId = id;
-            document.getElementById('inp-penginapan-nama').value = data.nama || '';
-            document.getElementById('inp-penginapan-tipe').value = data.tipe || 'Hotel Bintang 3';
-            document.getElementById('inp-penginapan-harga').value = data.harga_mulai || 250000;
-            document.getElementById('inp-penginapan-lokasi').value = data.lokasi || '';
-            document.getElementById('inp-penginapan-fasilitas').value = Array.isArray(data.fasilitas) ? data.fasilitas.join(', ') : (data.fasilitas || '');
-            document.getElementById('inp-penginapan-foto').value = data.foto || '';
-            document.getElementById('inp-penginapan-telepon').value = data.telepon || '';
-            document.getElementById('inp-penginapan-maps').value = data.maps || '';
-            if (document.getElementById('inp-penginapan-email')) document.getElementById('inp-penginapan-email').value = data.email || '';
-            if (document.getElementById('inp-penginapan-website')) document.getElementById('inp-penginapan-website').value = data.website || '';
-            if (document.getElementById('inp-penginapan-instagram')) document.getElementById('inp-penginapan-instagram').value = data.instagram || '';
-            if (document.getElementById('inp-penginapan-tiktok')) document.getElementById('inp-penginapan-tiktok').value = data.tiktok || '';
-            if (document.getElementById('inp-penginapan-facebook')) document.getElementById('inp-penginapan-facebook').value = data.facebook || '';
-            document.getElementById('inp-penginapan-desc').value = data.deskripsi || '';
-
-            resetPenginapanGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addPenginapanGaleriInput(url));
-            } else { addPenginapanGaleriInput(); }
-            document.getElementById('btn-submit-penginapan').innerText = "Update Data Penginapan ke Supabase";
-            switchAdminTab('penginapan');
-            window.scrollTo(0, 0);
-        }
-
-        async function deletePenginapan(id) {
-            if (!confirm("Hapus data penginapan ini?")) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { error } = await supabaseClient.from('penginapan').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data penginapan berhasil dihapus.", "success");
-                    await fetchRealData(); renderAllViews(); filterPenginapan();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                penginapanData = penginapanData.filter(p => p.id != id);
-                renderAllViews(); filterPenginapan();
-            }
-        }
-
-        async function editPaket(id) {
-            let data = paketData.find(pk => pk.id == id);
-            if (!data) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('paket_wisata').select('*').eq('id', id).single();
-                    if (!error && fullData) data = fullData;
-                } catch (err) { console.error("Error fetching paket:", err); }
-            }
-            editPaketId = id;
-            document.getElementById('inp-paket-nama').value = data.nama_paket || '';
-            document.getElementById('inp-paket-durasi').value = data.durasi || '1 Day Tour';
-            document.getElementById('inp-paket-harga').value = data.harga_per_pax || 150000;
-            document.getElementById('inp-paket-pax').value = data.min_pax || 4;
-            document.getElementById('inp-paket-inklusi').value = Array.isArray(data.inklusi) ? data.inklusi.join(', ') : (data.inklusi || '');
-            document.getElementById('inp-paket-foto').value = data.foto || '';
-            document.getElementById('inp-paket-telepon').value = data.telepon || '';
-            if (document.getElementById('inp-paket-email')) document.getElementById('inp-paket-email').value = data.email || '';
-            if (document.getElementById('inp-paket-website')) document.getElementById('inp-paket-website').value = data.website || '';
-            if (document.getElementById('inp-paket-instagram')) document.getElementById('inp-paket-instagram').value = data.instagram || '';
-            if (document.getElementById('inp-paket-tiktok')) document.getElementById('inp-paket-tiktok').value = data.tiktok || '';
-            if (document.getElementById('inp-paket-facebook')) document.getElementById('inp-paket-facebook').value = data.facebook || '';
-            document.getElementById('inp-paket-desc').value = data.deskripsi || '';
-
-            resetPaketGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addPaketGaleriInput(url));
-            } else { addPaketGaleriInput(); }
-
-            resetItineraryInputs();
-            if (data.itinerary && Array.isArray(data.itinerary) && data.itinerary.length > 0) {
-                data.itinerary.forEach(it => addItineraryInput(it.waktu || '', it.kegiatan || ''));
-            } else { addItineraryInput('', ''); }
-
-            document.getElementById('btn-submit-paket').innerText = "Update Data Paket ke Supabase";
-            switchAdminTab('paket');
-            window.scrollTo(0, 0);
-        }
-
-        async function deletePaket(id) {
-            if (!confirm("Hapus data paket ini?")) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { error } = await supabaseClient.from('paket_wisata').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data paket berhasil dihapus.", "success");
-                    await fetchRealData(); renderAllViews(); filterPaket();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                paketData = paketData.filter(pk => pk.id != id);
-                renderAllViews(); filterPaket();
-            }
-        }
-
-        async function editBiro(id) {
-            let data = biroData.find(b => b.id == id);
-            if (!data) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('biro_perjalanan').select('*').eq('id', id).single();
-                    if (!error && fullData) data = fullData;
-                } catch (err) { console.error("Error fetching biro:", err); }
-            }
-            editBiroId = id;
-            document.getElementById('inp-biro-nama').value = data.nama_biro || '';
-            document.getElementById('inp-biro-spesialisasi').value = data.spesialisasi || '';
-            document.getElementById('inp-biro-lokasi').value = data.lokasi || '';
-            document.getElementById('inp-biro-foto').value = data.foto || '';
-            document.getElementById('inp-biro-telepon').value = data.telepon || '';
-            document.getElementById('inp-biro-maps').value = data.maps || '';
-            if (document.getElementById('inp-biro-email')) document.getElementById('inp-biro-email').value = data.email || '';
-            if (document.getElementById('inp-biro-website')) document.getElementById('inp-biro-website').value = data.website || '';
-            if (document.getElementById('inp-biro-instagram')) document.getElementById('inp-biro-instagram').value = data.instagram || '';
-            if (document.getElementById('inp-biro-tiktok')) document.getElementById('inp-biro-tiktok').value = data.tiktok || '';
-            if (document.getElementById('inp-biro-facebook')) document.getElementById('inp-biro-facebook').value = data.facebook || '';
-            document.getElementById('inp-biro-desc').value = data.deskripsi || '';
-
-            resetBiroGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addBiroGaleriInput(url));
-            } else { addBiroGaleriInput(); }
-            document.getElementById('btn-submit-biro').innerText = "Update Data Biro ke Supabase";
-            switchAdminTab('biro');
-            window.scrollTo(0, 0);
-        }
-
-        async function deleteBiro(id) {
-            if (!confirm("Hapus data biro ini?")) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { error } = await supabaseClient.from('biro_perjalanan').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data biro berhasil dihapus.", "success");
-                    await fetchRealData(); renderAllViews(); filterBiro();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                biroData = biroData.filter(b => b.id != id);
-                renderAllViews(); filterBiro();
-            }
-        }
-
-        async function editWisata(id) {
-            let data = wisataData.find(w => w.id == id);
-            if (!data) return;
-
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('wisata').select('*').eq('id', id).single();
-                    if (!error && fullData) {
-                        data = fullData;
-                    }
-                } catch (err) {
-                    console.error("Error fetching full wisata data for edit:", err);
+                    const parsed = JSON.parse(rawGaleri);
+                    if (Array.isArray(parsed)) list = parsed;
+                } catch (_) {
+                    list = rawGaleri.split(',').map(s => s.trim()).filter(Boolean);
                 }
             }
-
-            editWisataId = id;
-            document.getElementById('inp-nama').value = data.nama || '';
-            document.getElementById('inp-kategori').value = data.kategori || '';
-            document.getElementById('inp-lokasi').value = data.lokasi || '';
-            document.getElementById('inp-foto').value = data.foto || '';
-            document.getElementById('inp-harga').value = data.harga || '';
-            document.getElementById('inp-jam').value = data.jam || '';
-            document.getElementById('inp-maps').value = data.maps || '';
-            document.getElementById('inp-telepon').value = data.telepon || '';
-            document.getElementById('inp-email').value = data.email || '';
-            document.getElementById('inp-instagram').value = data.instagram || '';
-            document.getElementById('inp-twitter').value = data.twitter || '';
-            document.getElementById('inp-facebook').value = data.facebook || '';
-            document.getElementById('inp-tiktok').value = data.tiktok || '';
-            document.getElementById('inp-website').value = data.website || '';
-            document.getElementById('inp-youtube').value = data.youtube || '';
-            document.getElementById('inp-desc').value = data.deskripsi || '';
-
-            // Restore Wisata Galeri
-            resetWisataGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addWisataGaleriInput(url));
-            } else {
-                addWisataGaleriInput();
+            const clean = list.filter(u => typeof u === 'string' && u.trim().length > 0);
+            if (typeof addFn === 'function') {
+                if (clean.length > 0) clean.forEach(url => addFn(url));
+                else addFn();
             }
+        }
 
-            document.getElementById('btn-submit-wisata').innerText = "Update Data Wisata";
-            switchAdminTab('wisata');
-            window.scrollTo(0, 0);
+        async function deleteAdminRecord({ confirmText, table, id, successText, onOfflineRemove, extraAfter }) {
+            if (!confirm(confirmText)) return;
+            if (isSupabaseConnected) {
+                try {
+                    const { error } = await supabaseClient.from(table).delete().eq('id', id);
+                    if (error) throw error;
+                    showToast(successText, "success");
+                    await fetchRealData();
+                    renderAllViews();
+                    if (typeof extraAfter === 'function') extraAfter();
+                } catch (error) {
+                    showToast("Gagal menghapus: " + error.message, "error");
+                }
+            } else {
+                if (typeof onOfflineRemove === 'function') onOfflineRemove();
+                renderAllViews();
+                if (typeof extraAfter === 'function') extraAfter();
+                showToast(successText + " (Offline Mode)", "info");
+            }
+        }
+
+        function editWisata(id) {
+            const w = wisataData.find(item => item.id == id);
+            if (!w) return;
+            editWisataId = w.id;
+            setInputValue('inp-nama', w.nama);
+            setInputValue('inp-kategori', w.kategori);
+            setInputValue('inp-lokasi', w.lokasi);
+            setInputValue('inp-foto', w.foto);
+            setInputValue('inp-harga', w.harga);
+            setInputValue('inp-jam', w.jam);
+            setInputValue('inp-maps', w.maps);
+            setInputValue('inp-telepon', w.telepon);
+            setInputValue('inp-email', w.email);
+            setInputValue('inp-instagram', w.instagram);
+            setInputValue('inp-twitter', w.twitter);
+            setInputValue('inp-facebook', w.facebook);
+            setInputValue('inp-tiktok', w.tiktok);
+            setInputValue('inp-website', w.website);
+            setInputValue('inp-youtube', w.youtube);
+            setInputValue('inp-desc', w.deskripsi);
+            populateAdminGaleri(w.galeri, resetWisataGaleriInputs, addWisataGaleriInput);
+            const btn = document.getElementById('btn-submit-wisata');
+            if (btn) btn.innerText = "Update Data Wisata";
+            document.getElementById('admin-form-wisata')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         async function deleteWisata(id) {
-            if (!confirm("Hapus data wisata ini?")) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { error } = await supabaseClient.from('wisata').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data wisata berhasil dihapus.", "success");
-                    await fetchRealData();
-                    renderAllViews();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                wisataData = wisataData.filter(w => w.id != id);
-                renderAllViews();
-            }
+            await deleteAdminRecord({
+                confirmText: "Hapus data wisata ini?",
+                table: 'wisata',
+                id,
+                successText: "Data wisata berhasil dihapus.",
+                onOfflineRemove: () => { wisataData = wisataData.filter(w => w.id != id); }
+            });
         }
 
-        async function editEvent(id) {
-            let data = eventData.find(e => e.id == id);
-            if (!data) return;
-
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('events').select('*').eq('id', id).single();
-                    if (!error && fullData) {
-                        data = fullData;
-                    }
-                } catch (err) {
-                    console.error("Error fetching full event data for edit:", err);
-                }
-            }
-
-            const range = getEventDateRange(data);
-            editEventId = id;
-            document.getElementById('inp-event-judul').value = data.judul || '';
-            document.getElementById('inp-event-tanggal').value = range ? range.day : (parseInt(data.tanggal, 10) || '');
-            document.getElementById('inp-event-bulan').value = range ? MONTHS_ID[range.monthIdx] : (data.bulan || '');
-            document.getElementById('inp-event-tahun').value = range ? range.year : new Date().getFullYear();
-            document.getElementById('inp-event-durasi').value = range ? range.durasi : 1;
-            document.getElementById('inp-event-lokasi').value = data.lokasi || '';
+        function editEvent(id) {
+            const ev = eventData.find(item => item.id == id);
+            if (!ev) return;
+            editEventId = ev.id;
+            const range = getEventDateRange(ev);
+            setInputValue('inp-event-judul', ev.judul);
+            setInputValue('inp-event-tanggal', range ? range.day : (parseInt(String(ev.tanggal || ''), 10) || ''));
+            setInputValue('inp-event-bulan', ev.bulan);
+            setInputValue('inp-event-tahun', range ? range.year : new Date().getFullYear());
+            setInputValue('inp-event-durasi', range ? range.durasi : 1);
+            setInputValue('inp-event-lokasi', ev.lokasi);
             const waktuInp = document.getElementById('inp-event-waktu');
-            waktuInp.value = data.waktu || '';
-            waktuInp.dataset.autoSynced = 'false';
-            document.getElementById('inp-event-foto').value = data.foto || '';
-            document.getElementById('inp-event-desc').value = data.deskripsi || '';
+            if (waktuInp) {
+                waktuInp.value = ev.waktu || '';
+                waktuInp.dataset.autoSynced = '';
+            }
+            setInputValue('inp-event-foto', ev.foto);
+            setInputValue('inp-event-desc', ev.deskripsi);
             updateEventDurasiSummary();
             updateEventFotoPreview();
             checkEventWaktuMismatch();
-            // Restore gallery
-            resetEventGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addEventGaleriInput(url));
-            } else {
-                addEventGaleriInput();
-            }
-            document.getElementById('btn-submit-event').innerText = "Update Data Event";
-            switchAdminTab('event');
-            window.scrollTo(0, 0);
+            populateAdminGaleri(ev.galeri, resetEventGaleriInputs, addEventGaleriInput);
+            const btn = document.getElementById('btn-submit-event');
+            if (btn) btn.innerText = "Update Data Event";
+            document.getElementById('admin-form-event')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         async function deleteEvent(id) {
-            if (!confirm("Hapus data event ini?")) return;
-            if (isSupabaseConnected) {
-                try {
-                    const { error } = await supabaseClient.from('events').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data event berhasil dihapus.", "success");
-                    await fetchRealData();
-                    renderAllViews();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                eventData = eventData.filter(e => e.id != id);
-                renderAllViews();
-            }
+            await deleteAdminRecord({
+                confirmText: "Hapus data event ini?",
+                table: 'events',
+                id,
+                successText: "Data event berhasil dihapus.",
+                onOfflineRemove: () => { eventData = eventData.filter(e => e.id != id); }
+            });
         }
 
-        async function editEkraf(id) {
-            let data = ekrafData.find(e => e.id == id);
-            if (!data) return;
-
-            if (isSupabaseConnected) {
-                try {
-                    const { data: fullData, error } = await supabaseClient.from('ekraf').select('*').eq('id', id).single();
-                    if (!error && fullData) {
-                        data = fullData;
-                    }
-                } catch (err) {
-                    console.error("Error fetching full ekraf data for edit:", err);
-                }
-            }
-
-            editEkrafId = id;
-            document.getElementById('inp-ekraf-brand').value = data.brand || '';
-            document.getElementById('inp-ekraf-owner').value = data.owner || '';
-            document.getElementById('inp-ekraf-subsektor').value = data.subsektor || '';
-            document.getElementById('inp-ekraf-lokasi').value = data.lokasi || '';
-            document.getElementById('inp-ekraf-alamat').value = data.alamat || '';
-            document.getElementById('inp-ekraf-telepon').value = data.telepon || '';
-            document.getElementById('inp-ekraf-email').value = data.email || '';
-            document.getElementById('inp-ekraf-foto').value = data.foto || '';
-            document.getElementById('inp-ekraf-maps').value = data.maps || '';
-            document.getElementById('inp-ekraf-instagram').value = data.instagram || '';
-            document.getElementById('inp-ekraf-twitter').value = data.twitter || '';
-            document.getElementById('inp-ekraf-facebook').value = data.facebook || '';
-            document.getElementById('inp-ekraf-tiktok').value = data.tiktok || '';
-            document.getElementById('inp-ekraf-website').value = data.website || '';
-            document.getElementById('inp-ekraf-youtube').value = data.youtube || '';
-            document.getElementById('inp-ekraf-desc').value = data.deskripsi || '';
-            // Restore gallery
-            resetGaleriInputs();
-            if (data.galeri && data.galeri.length > 0) {
-                data.galeri.forEach(url => addGaleriInput(url));
-            } else {
-                addGaleriInput();
-            }
-            document.getElementById('btn-submit-ekraf').innerText = "Update Data Ekraf";
-            switchAdminTab('ekraf');
-            window.scrollTo(0, 0);
+        function editEkraf(id) {
+            const ek = ekrafData.find(item => item.id == id);
+            if (!ek) return;
+            editEkrafId = ek.id;
+            setInputValue('inp-ekraf-brand', ek.brand);
+            setInputValue('inp-ekraf-owner', ek.owner);
+            setInputValue('inp-ekraf-subsektor', ek.subsektor);
+            setInputValue('inp-ekraf-lokasi', ek.lokasi);
+            setInputValue('inp-ekraf-alamat', ek.alamat);
+            setInputValue('inp-ekraf-telepon', ek.telepon);
+            setInputValue('inp-ekraf-email', ek.email);
+            setInputValue('inp-ekraf-foto', ek.foto);
+            setInputValue('inp-ekraf-maps', ek.maps);
+            setInputValue('inp-ekraf-instagram', ek.instagram);
+            setInputValue('inp-ekraf-twitter', ek.twitter);
+            setInputValue('inp-ekraf-facebook', ek.facebook);
+            setInputValue('inp-ekraf-tiktok', ek.tiktok);
+            setInputValue('inp-ekraf-website', ek.website);
+            setInputValue('inp-ekraf-youtube', ek.youtube);
+            setInputValue('inp-ekraf-desc', ek.deskripsi);
+            populateAdminGaleri(ek.galeri, resetGaleriInputs, addGaleriInput);
+            const btn = document.getElementById('btn-submit-ekraf');
+            if (btn) btn.innerText = "Update Data Ekraf";
+            document.getElementById('admin-form-ekraf')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         async function deleteEkraf(id) {
-            if (!confirm("Hapus data ekraf ini?")) return;
-            if (isSupabaseConnected) {
+            await deleteAdminRecord({
+                confirmText: "Hapus data ekraf ini?",
+                table: 'ekraf',
+                id,
+                successText: "Data ekraf berhasil dihapus.",
+                onOfflineRemove: () => { ekrafData = ekrafData.filter(e => e.id != id); }
+            });
+        }
+
+        function editKuliner(id) {
+            const k = kulinerData.find(item => item.id == id);
+            if (!k) return;
+            editKulinerId = k.id;
+            setInputValue('inp-kuliner-nama', k.nama);
+            setInputValue('inp-kuliner-jenis', k.jenis);
+            setInputValue('inp-kuliner-lokasi', k.lokasi);
+            setInputValue('inp-kuliner-harga', k.harga_range);
+            setInputValue('inp-kuliner-jam', k.jam_operasional);
+            setInputValue('inp-kuliner-foto', k.foto);
+            setInputValue('inp-kuliner-telepon', k.telepon);
+            setInputValue('inp-kuliner-maps', k.maps);
+            setInputValue('inp-kuliner-email', k.email);
+            setInputValue('inp-kuliner-website', k.website);
+            setInputValue('inp-kuliner-instagram', k.instagram);
+            setInputValue('inp-kuliner-tiktok', k.tiktok);
+            setInputValue('inp-kuliner-facebook', k.facebook);
+            setInputValue('inp-kuliner-desc', k.deskripsi);
+            populateAdminGaleri(k.galeri, resetKulinerGaleriInputs, addKulinerGaleriInput);
+            const btn = document.getElementById('btn-submit-kuliner');
+            if (btn) btn.innerText = "Update Data Kuliner";
+            document.getElementById('admin-form-kuliner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function deleteKuliner(id) {
+            await deleteAdminRecord({
+                confirmText: "Hapus data kuliner ini?",
+                table: 'kuliner',
+                id,
+                successText: "Data kuliner berhasil dihapus.",
+                onOfflineRemove: () => { kulinerData = kulinerData.filter(k => k.id != id); },
+                extraAfter: () => { if (typeof filterKuliner === 'function') filterKuliner(); }
+            });
+        }
+
+        function editBelanja(id) {
+            const b = belanjaData.find(item => item.id == id);
+            if (!b) return;
+            editBelanjaId = b.id;
+            setInputValue('inp-belanja-nama', b.nama_toko);
+            setInputValue('inp-belanja-kategori', b.kategori);
+            setInputValue('inp-belanja-produk', b.produk_unggulan);
+            setInputValue('inp-belanja-lokasi', b.lokasi);
+            setInputValue('inp-belanja-foto', b.foto);
+            setInputValue('inp-belanja-telepon', b.telepon);
+            setInputValue('inp-belanja-maps', b.maps);
+            setInputValue('inp-belanja-email', b.email);
+            setInputValue('inp-belanja-website', b.website);
+            setInputValue('inp-belanja-instagram', b.instagram);
+            setInputValue('inp-belanja-tiktok', b.tiktok);
+            setInputValue('inp-belanja-facebook', b.facebook);
+            setInputValue('inp-belanja-desc', b.deskripsi);
+            populateAdminGaleri(b.galeri, resetBelanjaGaleriInputs, addBelanjaGaleriInput);
+            const btn = document.getElementById('btn-submit-belanja');
+            if (btn) btn.innerText = "Update Data Toko Belanja";
+            document.getElementById('admin-form-belanja')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function deleteBelanja(id) {
+            await deleteAdminRecord({
+                confirmText: "Hapus data toko belanja ini?",
+                table: 'belanja_oleholeh',
+                id,
+                successText: "Data toko belanja berhasil dihapus.",
+                onOfflineRemove: () => { belanjaData = belanjaData.filter(b => b.id != id); },
+                extraAfter: () => { if (typeof filterBelanja === 'function') filterBelanja(); }
+            });
+        }
+
+        function editPenginapan(id) {
+            const p = penginapanData.find(item => item.id == id);
+            if (!p) return;
+            editPenginapanId = p.id;
+            setInputValue('inp-penginapan-nama', p.nama);
+            setInputValue('inp-penginapan-tipe', p.tipe);
+            setInputValue('inp-penginapan-harga', p.harga_mulai);
+            setInputValue('inp-penginapan-lokasi', p.lokasi);
+            setInputValue('inp-penginapan-fasilitas', Array.isArray(p.fasilitas) ? p.fasilitas.join(', ') : (p.fasilitas || ''));
+            setInputValue('inp-penginapan-foto', p.foto);
+            setInputValue('inp-penginapan-telepon', p.telepon);
+            setInputValue('inp-penginapan-maps', p.maps);
+            setInputValue('inp-penginapan-email', p.email);
+            setInputValue('inp-penginapan-website', p.website);
+            setInputValue('inp-penginapan-instagram', p.instagram);
+            setInputValue('inp-penginapan-tiktok', p.tiktok);
+            setInputValue('inp-penginapan-facebook', p.facebook);
+            setInputValue('inp-penginapan-desc', p.deskripsi);
+            populateAdminGaleri(p.galeri, resetPenginapanGaleriInputs, addPenginapanGaleriInput);
+            const btn = document.getElementById('btn-submit-penginapan');
+            if (btn) btn.innerText = "Update Data Penginapan";
+            document.getElementById('admin-form-penginapan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function deletePenginapan(id) {
+            await deleteAdminRecord({
+                confirmText: "Hapus data penginapan ini?",
+                table: 'penginapan',
+                id,
+                successText: "Data penginapan berhasil dihapus.",
+                onOfflineRemove: () => { penginapanData = penginapanData.filter(p => p.id != id); },
+                extraAfter: () => { if (typeof filterPenginapan === 'function') filterPenginapan(); }
+            });
+        }
+
+        function editPaket(id) {
+            const pk = paketData.find(item => item.id == id);
+            if (!pk) return;
+            editPaketId = pk.id;
+            setInputValue('inp-paket-nama', pk.nama_paket);
+            setInputValue('inp-paket-durasi', pk.durasi);
+            setInputValue('inp-paket-harga', pk.harga_per_pax);
+            setInputValue('inp-paket-pax', pk.min_pax);
+            setInputValue('inp-paket-inklusi', Array.isArray(pk.inklusi) ? pk.inklusi.join(', ') : (pk.inklusi || ''));
+            setInputValue('inp-paket-foto', pk.foto);
+            setInputValue('inp-paket-telepon', pk.telepon);
+            setInputValue('inp-paket-email', pk.email);
+            setInputValue('inp-paket-website', pk.website);
+            setInputValue('inp-paket-instagram', pk.instagram);
+            setInputValue('inp-paket-tiktok', pk.tiktok);
+            setInputValue('inp-paket-facebook', pk.facebook);
+            setInputValue('inp-paket-desc', pk.deskripsi);
+            resetItineraryInputs();
+            let itList = [];
+            if (Array.isArray(pk.itinerary)) {
+                itList = pk.itinerary;
+            } else if (typeof pk.itinerary === 'string' && pk.itinerary.trim()) {
                 try {
-                    const { error } = await supabaseClient.from('ekraf').delete().eq('id', id);
-                    if (error) throw error;
-                    showToast("Data ekraf berhasil dihapus.", "success");
-                    await fetchRealData();
-                    renderAllViews();
-                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
-            } else {
-                ekrafData = ekrafData.filter(e => e.id != id);
-                renderAllViews();
+                    const parsedIt = JSON.parse(pk.itinerary);
+                    if (Array.isArray(parsedIt)) itList = parsedIt;
+                } catch (_) {}
             }
+            if (itList.length > 0) {
+                itList.forEach(item => addItineraryInput(item.waktu || '', item.kegiatan || ''));
+            } else {
+                addItineraryInput();
+            }
+            populateAdminGaleri(pk.galeri, resetPaketGaleriInputs, addPaketGaleriInput);
+            const btn = document.getElementById('btn-submit-paket');
+            if (btn) btn.innerText = "Update Data Paket Wisata";
+            document.getElementById('admin-form-paket')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function deletePaket(id) {
+            await deleteAdminRecord({
+                confirmText: "Hapus data paket wisata ini?",
+                table: 'paket_wisata',
+                id,
+                successText: "Data paket wisata berhasil dihapus.",
+                onOfflineRemove: () => { paketData = paketData.filter(pk => pk.id != id); },
+                extraAfter: () => { if (typeof filterPaket === 'function') filterPaket(); }
+            });
+        }
+
+        function editBiro(id) {
+            const br = biroData.find(item => item.id == id);
+            if (!br) return;
+            editBiroId = br.id;
+            setInputValue('inp-biro-nama', br.nama_biro);
+            setInputValue('inp-biro-spesialisasi', br.spesialisasi);
+            setInputValue('inp-biro-lokasi', br.lokasi);
+            setInputValue('inp-biro-foto', br.foto);
+            setInputValue('inp-biro-telepon', br.telepon);
+            setInputValue('inp-biro-maps', br.maps);
+            setInputValue('inp-biro-email', br.email);
+            setInputValue('inp-biro-website', br.website);
+            setInputValue('inp-biro-instagram', br.instagram);
+            setInputValue('inp-biro-tiktok', br.tiktok);
+            setInputValue('inp-biro-facebook', br.facebook);
+            setInputValue('inp-biro-desc', br.deskripsi);
+            populateAdminGaleri(br.galeri, resetBiroGaleriInputs, addBiroGaleriInput);
+            const btn = document.getElementById('btn-submit-biro');
+            if (btn) btn.innerText = "Update Data Biro Perjalanan";
+            document.getElementById('admin-form-biro')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function deleteBiro(id) {
+            await deleteAdminRecord({
+                confirmText: "Hapus data biro perjalanan ini?",
+                table: 'biro_perjalanan',
+                id,
+                successText: "Data biro perjalanan berhasil dihapus.",
+                onOfflineRemove: () => { biroData = biroData.filter(br => br.id != id); },
+                extraAfter: () => { if (typeof filterBiro === 'function') filterBiro(); }
+            });
         }
 
         function switchAdminTab(tab) {
@@ -9011,6 +9221,621 @@
         }
 
         // ---------------------------------------------------------
+        // LIVE DATA KUNJUNGAN WISATA REAL-TIME (GOOGLE APPS SCRIPT)
+        // ---------------------------------------------------------
+        let liveKunjunganData = null;
+        let liveKunjunganTimer = null;
+        let liveKunjunganTab = 'dtw';
+        let portalChartTren = null;
+        let portalChartTop10 = null;
+        let portalChartPie = null;
+        let portalChartWisatawan = null;
+        let portalChartEventTren = null;
+        let portalChartEventPie = null;
+
+        function getGasKunjunganUrl() {
+            const raw = (typeof GAS_KUNJUNGAN_API_URL === 'string' && GAS_KUNJUNGAN_API_URL.trim())
+                ? GAS_KUNJUNGAN_API_URL.trim()
+                : (localStorage.getItem('dolan_batang_gas_url') || '').trim();
+            return /^https:\/\/script\.google\.com\//i.test(raw) ? raw : '';
+        }
+
+        function formatKunjNum(n) {
+            return (Math.round(Number(n) || 0)).toLocaleString('id-ID');
+        }
+
+        function formatKunjDec(n) {
+            return (Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+        }
+
+        function formatKunjPct(n) {
+            const num = Number(n) || 0;
+            return (num > 0 ? '+' : '') + num.toFixed(1) + '%';
+        }
+
+        function getPortalChartPlugins() {
+            return typeof ChartDataLabels !== 'undefined' ? [ChartDataLabels] : [];
+        }
+
+        function populateKunjunganYearSelects(years, selectedYear) {
+            const yrList = (Array.isArray(years) && years.length) ? years : [new Date().getFullYear()];
+            ['live-kunjungan-year', 'modal-kunj-tahun', 'modal-kunj-event-tahun'].forEach(selId => {
+                const sel = document.getElementById(selId);
+                if (!sel) return;
+                const prev = sel.value;
+                sel.innerHTML = yrList.map(y => `<option value="${y}">Tahun ${y}</option>`).join('');
+                if (selectedYear && yrList.includes(Number(selectedYear))) {
+                    sel.value = String(selectedYear);
+                } else if (prev && yrList.includes(Number(prev))) {
+                    sel.value = prev;
+                } else {
+                    sel.value = String(yrList[0]);
+                }
+            });
+        }
+
+        function populateKunjunganDtwSelect(dtwOptions) {
+            const sel = document.getElementById('modal-kunj-dtw');
+            if (!sel || !Array.isArray(dtwOptions)) return;
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">Semua DTW</option>' +
+                dtwOptions.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+            if (prev && dtwOptions.includes(prev)) sel.value = prev;
+        }
+
+        async function fetchPublicKunjunganFromGAS({ tahun, bulan, dtwNama, nocache = false } = {}) {
+            const baseUrl = getGasKunjunganUrl();
+            if (!baseUrl) return { notConfigured: true };
+
+            const url = new URL(baseUrl);
+            url.searchParams.set('api', 'public_kunjungan');
+            if (tahun) url.searchParams.set('tahun', String(tahun));
+            if (bulan) url.searchParams.set('bulan', String(bulan));
+            if (dtwNama) url.searchParams.set('dtwNama', String(dtwNama));
+            if (nocache) url.searchParams.set('nocache', '1');
+
+            const resp = await fetch(url.toString(), { method: 'GET' });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const json = await resp.json();
+            if (!json || !json.success) throw new Error(json?.message || 'Respon API tidak valid');
+            return json;
+        }
+
+        function renderLiveKunjunganStrip(res) {
+            const badge = document.getElementById('live-kunjungan-badge');
+            const updatedEl = document.getElementById('live-kunjungan-updated');
+            const totalEl = document.getElementById('live-kunj-total');
+            const yoyEl = document.getElementById('live-kunj-yoy');
+            const totalSubEl = document.getElementById('live-kunj-total-sub');
+            const bulanEl = document.getElementById('live-kunj-bulan');
+            const hariEl = document.getElementById('live-kunj-hari');
+            const topNamaEl = document.getElementById('live-kunj-top-nama');
+            const topSubEl = document.getElementById('live-kunj-top-sub');
+            const wisnusEl = document.getElementById('live-kunj-wisnus');
+            const eventSubEl = document.getElementById('live-kunj-event-sub');
+
+            if (!res || res.notConfigured) {
+                populateKunjunganYearSelects([new Date().getFullYear()], new Date().getFullYear());
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-400/30';
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> SIAP SINKRON';
+                }
+                if (updatedEl) updatedEl.textContent = 'Menunggu URL Web App Google Apps Script';
+                if (totalSubEl) totalSubEl.textContent = 'Klik Lihat Grafik untuk panduan koneksi';
+                return;
+            }
+
+            liveKunjunganData = res;
+            populateKunjunganYearSelects(res.availableYears, res.tahun);
+            populateKunjunganDtwSelect(res.dtwOptions);
+
+            const s = res.summary || {};
+            if (badge) {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> LIVE KUNJUNGAN';
+            }
+            if (updatedEl) updatedEl.textContent = res.updatedAt ? `Update: ${res.updatedAt}` : 'Data Real-Time';
+            if (totalEl) totalEl.textContent = formatKunjNum(s.totalPeriod);
+            if (yoyEl) {
+                const yoy = Number(s.lastYearSameChangePct) || 0;
+                yoyEl.textContent = `${formatKunjPct(yoy)} YoY`;
+                yoyEl.className = yoy >= 0
+                    ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/25 shrink-0'
+                    : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/25 shrink-0';
+            }
+            if (totalSubEl) totalSubEl.textContent = `${s.activeDtw || 0} DTW aktif • ${formatKunjDec(s.avgPerDay)}/hari`;
+            if (bulanEl) bulanEl.textContent = formatKunjNum(s.bulanIni);
+            if (hariEl) hariEl.textContent = `Hari ini: ${formatKunjNum(s.hariIni)} • Rata-rata ${formatKunjNum(s.avgPerMonth)}/bln`;
+
+            const topDtw = s.topDtw && s.topDtw.nama ? s.topDtw.nama : 'Belum ada data';
+            const topDtwVal = s.topDtw && s.topDtw.total ? formatKunjNum(s.topDtw.total) : '0';
+            if (topNamaEl) topNamaEl.textContent = topDtw;
+            if (topSubEl) topSubEl.textContent = `${topDtwVal} pengunjung • Top 5: ${(Number(s.top5ContributionPct) || 0).toFixed(1)}%`;
+
+            if (wisnusEl) wisnusEl.textContent = `${(Number(s.wisnusPct) || 0).toFixed(1)}% Wisnus`;
+            if (eventSubEl) eventSubEl.textContent = `Event: ${formatKunjNum(s.totalKunjunganEvent)} (${s.totalEvent || 0} event)`;
+        }
+
+        async function refreshLiveKunjungan(manual = false) {
+            const icon = document.getElementById('live-kunjungan-refresh-icon');
+            if (icon && manual) icon.classList.add('animate-spin');
+            try {
+                const tahunSel = document.getElementById('live-kunjungan-year');
+                const tahun = tahunSel && tahunSel.value ? parseInt(tahunSel.value, 10) : new Date().getFullYear();
+                const res = await fetchPublicKunjunganFromGAS({ tahun, nocache: manual });
+                if (res && res.success) {
+                    renderLiveKunjunganStrip(res);
+                    try { localStorage.setItem(KUNJUNGAN_CACHE_KEY, JSON.stringify(res)); } catch (e) { /* quota skip */ }
+                    if (manual) showToast('Statistik kunjungan berhasil diperbarui.', 'success');
+                } else if (res && res.notConfigured) {
+                    renderLiveKunjunganStrip(res);
+                }
+            } catch (err) {
+                console.warn('Gagal memuat statistik kunjungan real-time:', err);
+                const updatedEl = document.getElementById('live-kunjungan-updated');
+                if (updatedEl && !liveKunjunganData) updatedEl.textContent = 'Koneksi tertunda (akan mencoba ulang otomatis)';
+                if (manual) showToast('Gagal memperbarui data kunjungan.', 'warning');
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        function onLiveKunjunganYearChange() {
+            const yr = document.getElementById('live-kunjungan-year')?.value;
+            const modalYr = document.getElementById('modal-kunj-tahun');
+            const modalEvYr = document.getElementById('modal-kunj-event-tahun');
+            if (modalYr && yr) modalYr.value = yr;
+            if (modalEvYr && yr) modalEvYr.value = yr;
+            refreshLiveKunjungan(true);
+        }
+
+        function initLiveKunjungan() {
+            // Hydrate from localStorage cache immediately if available
+            try {
+                const cachedRaw = localStorage.getItem(KUNJUNGAN_CACHE_KEY);
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached && cached.success) renderLiveKunjunganStrip(cached);
+                }
+            } catch (e) { /* ignore cache parse errors */ }
+
+            refreshLiveKunjungan(false);
+
+            // Background polling every 60 seconds when tab is active
+            if (!liveKunjunganTimer) {
+                liveKunjunganTimer = setInterval(() => {
+                    if (!document.hidden && getGasKunjunganUrl()) {
+                        refreshLiveKunjungan(false);
+                    }
+                }, 60000);
+            }
+        }
+
+        function openKunjunganModal(initialTab = 'dtw') {
+            openPopupModalShell('kunjungan-detail-modal');
+            switchKunjunganModalTab(initialTab);
+            const notice = document.getElementById('modal-kunj-setup-notice');
+            if (notice) notice.classList.toggle('hidden', !!getGasKunjunganUrl());
+
+            if (liveKunjunganData && liveKunjunganData.success) {
+                renderKunjunganModalContent(liveKunjunganData);
+            } else {
+                renderKunjunganModalContent({
+                    success: true,
+                    tahun: new Date().getFullYear(),
+                    availableYears: [new Date().getFullYear()],
+                    dtwOptions: [],
+                    summary: {},
+                    insights: ['Belum ada data kunjungan yang dimuat.'],
+                    tren: [], grandTotal: 0, top10: [], wisnusWisman: [],
+                    event: { tren: [], pie: [], totalPengunjung: 0, totalEvent: 0 }
+                });
+            }
+            if (getGasKunjunganUrl()) {
+                fetchKunjunganModalData(false);
+            }
+        }
+
+        function closeKunjunganModal() {
+            closePopupModalShell('kunjungan-detail-modal');
+        }
+
+        function switchKunjunganModalTab(tab) {
+            liveKunjunganTab = tab === 'event' ? 'event' : 'dtw';
+            const btnDtw = document.getElementById('modal-tab-kunj-dtw');
+            const btnEv = document.getElementById('modal-tab-kunj-event');
+            const panelDtw = document.getElementById('modal-kunj-dtw-panel');
+            const panelEv = document.getElementById('modal-kunj-event-panel');
+
+            const activeCls = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-brand-800 shadow transition cursor-pointer flex items-center gap-1.5';
+            const idleCls = 'px-4 py-2 rounded-xl text-xs font-bold bg-white/10 text-white/80 hover:bg-white/20 transition cursor-pointer flex items-center gap-1.5';
+
+            if (btnDtw) btnDtw.className = liveKunjunganTab === 'dtw' ? activeCls : idleCls;
+            if (btnEv) btnEv.className = liveKunjunganTab === 'event' ? activeCls : idleCls;
+            if (panelDtw) panelDtw.classList.toggle('hidden', liveKunjunganTab !== 'dtw');
+            if (panelEv) panelEv.classList.toggle('hidden', liveKunjunganTab !== 'event');
+        }
+
+        async function fetchKunjunganModalData(forceRefresh = false) {
+            const icon = document.getElementById('modal-kunj-refresh-icon');
+            if (icon && forceRefresh) icon.classList.add('animate-spin');
+            try {
+                const tahun = liveKunjunganTab === 'event'
+                    ? (document.getElementById('modal-kunj-event-tahun')?.value || new Date().getFullYear())
+                    : (document.getElementById('modal-kunj-tahun')?.value || new Date().getFullYear());
+                const bulan = document.getElementById('modal-kunj-bulan')?.value || '';
+                const dtwNama = document.getElementById('modal-kunj-dtw')?.value || '';
+
+                const res = await fetchPublicKunjunganFromGAS({ tahun, bulan, dtwNama, nocache: forceRefresh });
+                if (res && res.success) {
+                    renderKunjunganModalContent(res);
+                    if (!bulan && !dtwNama) {
+                        renderLiveKunjunganStrip(res);
+                    }
+                    if (forceRefresh) showToast('Grafik kunjungan diperbarui.', 'success');
+                }
+            } catch (err) {
+                console.warn('fetchKunjunganModalData error:', err);
+                showToast('Gagal memuat grafik kunjungan.', 'warning');
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        function renderKunjunganModalContent(res) {
+            const s = res.summary || {};
+            populateKunjunganYearSelects(res.availableYears, res.tahun);
+            if (Array.isArray(res.dtwOptions) && res.dtwOptions.length) populateKunjunganDtwSelect(res.dtwOptions);
+
+            const upd = document.getElementById('modal-kunj-updated');
+            if (upd && res.updatedAt) upd.textContent = `Terhubung ke Pendataan Disparpora • Update: ${res.updatedAt}`;
+
+            const kpiGrid = document.getElementById('modal-kunj-kpi-grid');
+            if (kpiGrid) {
+                const prevChg = Number(s.prevPeriodChangePct) || 0;
+                const yoyChg = Number(s.lastYearSameChangePct) || 0;
+                const topDtwName = s.topDtw && s.topDtw.nama ? s.topDtw.nama : '-';
+                const topDtwTotal = s.topDtw && s.topDtw.total ? formatKunjNum(s.topDtw.total) : '0';
+
+                const kpis = [
+                    { label: 'Total Periode', value: `${formatKunjNum(s.totalPeriod)} <span class="text-xs font-bold text-gray-400">orang</span>`, sub: `${s.activeDtw || 0} DTW aktif terpantau`, subCls: 'text-gray-500' },
+                    { label: 'Rata-rata Harian', value: formatKunjDec(s.avgPerDay), sub: `${formatKunjNum(s.avgPerMonth)} rata-rata/bulan`, subCls: 'text-gray-500' },
+                    { label: 'VS Periode Lalu', value: formatKunjPct(prevChg), sub: `YoY ${formatKunjPct(yoyChg)}`, subCls: yoyChg >= 0 ? 'text-emerald-600' : 'text-rose-600' },
+                    { label: 'Top DTW', value: escapeHtml(topDtwName), sub: `${topDtwTotal} pengunjung`, subCls: 'text-emerald-600' },
+                    { label: 'Kontribusi Top 5', value: `${(Number(s.top5ContributionPct) || 0).toFixed(1)}%`, sub: `Wisnus ${(Number(s.wisnusPct) || 0).toFixed(1)}%`, subCls: 'text-brand-600' }
+                ];
+
+                kpiGrid.innerHTML = kpis.map(k => `
+                    <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm p-3.5 sm:p-4">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400">${k.label}</p>
+                        <p class="text-lg sm:text-xl font-black text-gray-900 mt-1 leading-tight truncate">${k.value}</p>
+                        <p class="text-[11px] font-semibold mt-1 truncate ${k.subCls}">${k.sub}</p>
+                    </div>`).join('');
+            }
+
+            const insightBox = document.getElementById('modal-kunj-insights');
+            if (insightBox) {
+                const insights = (Array.isArray(res.insights) && res.insights.length)
+                    ? res.insights
+                    : ['Belum ada ringkasan insight untuk filter ini.'];
+                insightBox.innerHTML = insights.map(txt => `
+                    <div class="bg-brand-50/60 border border-brand-100 rounded-xl px-3.5 py-2.5 text-xs text-gray-700 font-medium flex items-start gap-2">
+                        <span class="text-brand-600 font-bold mt-0.5">&bull;</span>
+                        <span>${escapeHtml(txt)}</span>
+                    </div>`).join('');
+            }
+
+            // Event summary cards
+            const evTotalEl = document.getElementById('modal-kunj-ev-total');
+            const evCountEl = document.getElementById('modal-kunj-ev-count');
+            if (evTotalEl) evTotalEl.textContent = `${formatKunjNum(res.event?.totalPengunjung || 0)} pengunjung`;
+            if (evCountEl) evCountEl.textContent = `${formatKunjNum(res.event?.totalEvent || s.totalEvent || 0)} event`;
+
+            renderPortalChartTren(res.tren || [], res.grandTotal || 0);
+            renderPortalChartTop10(res.top10 || []);
+            renderPortalChartPie(res.top10 || []);
+            renderPortalChartWisatawan(res.wisnusWisman || []);
+            renderPortalChartEventTren(res.event?.tren || []);
+            renderPortalChartEventPie(res.event?.pie || []);
+        }
+
+        function renderPortalChartTren(data, grandTotal) {
+            const totalEl = document.getElementById('modal-kunj-tren-total');
+            if (totalEl) totalEl.textContent = `${formatKunjNum(grandTotal)} pengunjung`;
+            if (typeof Chart === 'undefined') return;
+            const canvas = document.getElementById('portal-chart-tren');
+            if (!canvas) return;
+            if (portalChartTren) portalChartTren.destroy();
+
+            portalChartTren = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.label),
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Kunjungan Bulanan',
+                            data: data.map(d => d.total || 0),
+                            backgroundColor: data.map(d => (d.total > 0 ? 'rgba(37, 99, 235, 0.82)' : 'rgba(37, 99, 235, 0.14)')),
+                            borderColor: '#2563eb',
+                            borderWidth: 1,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                            order: 2,
+                            datalabels: {
+                                display: true,
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 4,
+                                color: '#0f172a',
+                                font: { family: 'Inter', size: 11, weight: '800' },
+                                formatter: v => (v > 0 ? v.toLocaleString('id-ID') : ''),
+                                backgroundColor: 'rgba(255,255,255,0.85)',
+                                borderRadius: 4,
+                                padding: { top: 2, bottom: 2, left: 4, right: 4 }
+                            }
+                        },
+                        {
+                            type: 'line',
+                            label: 'Tren',
+                            data: data.map(d => d.total || 0),
+                            borderColor: '#FF3B5C',
+                            backgroundColor: 'rgba(255,59,92,0.08)',
+                            borderWidth: 2.5,
+                            tension: 0.4,
+                            fill: false,
+                            pointBackgroundColor: '#FF3B5C',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 4.5,
+                            pointHoverRadius: 7,
+                            order: 1,
+                            datalabels: { display: false }
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    layout: { padding: { top: 26 } },
+                    plugins: {
+                        legend: { display: true, position: 'top', labels: { font: { family: 'Inter', size: 11, weight: '600' }, usePointStyle: true, padding: 14 } },
+                        tooltip: {
+                            backgroundColor: '#0A1628',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('id-ID')} pengunjung` }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11, weight: '600' } } },
+                        y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { font: { family: 'Inter', size: 11 }, callback: v => v.toLocaleString('id-ID') } }
+                    }
+                },
+                plugins: getPortalChartPlugins()
+            });
+        }
+
+        function renderPortalChartTop10(data) {
+            if (typeof Chart === 'undefined') return;
+            const canvas = document.getElementById('portal-chart-top10');
+            if (!canvas) return;
+            if (portalChartTop10) portalChartTop10.destroy();
+            const colors = ['#0057FF', '#2563EB', '#3B82F6', '#06B6D4', '#10B981', '#FF3B5C', '#FB7185', '#F59E0B', '#F97316', '#8B5CF6'];
+
+            portalChartTop10 = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => (d.nama && d.nama.length > 18 ? d.nama.slice(0, 18) + '…' : (d.nama || '-'))),
+                    datasets: [{ data: data.map(d => d.total || 0), backgroundColor: colors, borderRadius: 6, borderSkipped: false }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { right: 64 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            display: true,
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 6,
+                            color: '#0f172a',
+                            font: { family: 'Inter', size: 11, weight: '800' },
+                            formatter: v => (v > 0 ? v.toLocaleString('id-ID') : ''),
+                            backgroundColor: 'rgba(239,246,255,0.95)',
+                            borderRadius: 4,
+                            padding: { top: 2, bottom: 2, left: 5, right: 5 }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0A1628',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: { label: ctx => `${ctx.parsed.x.toLocaleString('id-ID')} pengunjung` }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { font: { family: 'Inter', size: 10 }, callback: v => v.toLocaleString('id-ID') } },
+                        y: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10, weight: '600' } } }
+                    }
+                },
+                plugins: getPortalChartPlugins()
+            });
+        }
+
+        function renderPortalChartPie(data) {
+            if (typeof Chart === 'undefined') return;
+            const canvas = document.getElementById('portal-chart-pie');
+            if (!canvas) return;
+            if (portalChartPie) portalChartPie.destroy();
+            const colors = ['#0057FF', '#3B82F6', '#00C2A8', '#FF3B5C', '#FFB800', '#8B5CF6', '#06B6D4', '#10B981', '#F97316', '#64748B'];
+            const totalAll = data.reduce((sum, d) => sum + (d.total || 0), 0);
+
+            portalChartPie = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.map(d => (d.nama && d.nama.length > 18 ? d.nama.slice(0, 18) + '…' : (d.nama || '-'))),
+                    datasets: [{ data: data.map(d => d.total || 0), backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 8 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 10, weight: '600' }, boxWidth: 11, padding: 8, usePointStyle: true } },
+                        datalabels: {
+                            display: true,
+                            color: '#fff',
+                            font: { family: 'Inter', size: 10, weight: '800' },
+                            formatter: v => {
+                                if (!totalAll || !v) return '';
+                                const pct = ((v / totalAll) * 100);
+                                if (pct < 4.5) return '';
+                                return `${v.toLocaleString('id-ID')}\n(${pct.toFixed(1)}%)`;
+                            },
+                            textAlign: 'center',
+                            textShadowBlur: 6,
+                            textShadowColor: 'rgba(0,0,0,0.55)'
+                        },
+                        tooltip: {
+                            backgroundColor: '#0A1628',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: ctx => {
+                                    const val = ctx.parsed || 0;
+                                    const pct = totalAll > 0 ? ((val / totalAll) * 100).toFixed(1) : '0.0';
+                                    return `${ctx.label}: ${val.toLocaleString('id-ID')} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: getPortalChartPlugins()
+            });
+        }
+
+        function renderPortalChartWisatawan(data) {
+            if (typeof Chart === 'undefined') return;
+            const canvas = document.getElementById('portal-chart-wisatawan');
+            if (!canvas) return;
+            if (portalChartWisatawan) portalChartWisatawan.destroy();
+
+            portalChartWisatawan = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.label),
+                    datasets: [
+                        { label: 'Wisnus', data: data.map(d => d.wisnus || 0), backgroundColor: 'rgba(37, 99, 235, 0.82)', borderRadius: 6, borderSkipped: false, datalabels: { display: false } },
+                        { label: 'Wisman', data: data.map(d => d.wisman || 0), backgroundColor: 'rgba(6, 182, 212, 0.85)', borderRadius: 6, borderSkipped: false, datalabels: { display: false } }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { family: 'Inter', size: 11, weight: '600' }, usePointStyle: true } },
+                        tooltip: { backgroundColor: '#0A1628', padding: 12, cornerRadius: 10, callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('id-ID')} pengunjung` } }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Inter', size: 11, weight: '600' } } },
+                        y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { font: { family: 'Inter', size: 11 }, callback: v => v.toLocaleString('id-ID') } }
+                    }
+                },
+                plugins: getPortalChartPlugins()
+            });
+        }
+
+        function renderPortalChartEventTren(data) {
+            if (typeof Chart === 'undefined') return;
+            const canvas = document.getElementById('portal-chart-event-tren');
+            if (!canvas) return;
+            if (portalChartEventTren) portalChartEventTren.destroy();
+
+            portalChartEventTren = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.label),
+                    datasets: [{
+                        label: 'Pengunjung Event',
+                        data: data.map(d => d.total || 0),
+                        backgroundColor: 'rgba(0, 194, 168, 0.8)',
+                        borderColor: '#00C2A8',
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        datalabels: {
+                            display: true,
+                            anchor: 'end',
+                            align: 'top',
+                            color: '#0f172a',
+                            font: { family: 'Inter', size: 11, weight: '800' },
+                            formatter: v => (v > 0 ? v.toLocaleString('id-ID') : '')
+                        }
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11, weight: '600' } } },
+                        y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { callback: v => v.toLocaleString('id-ID') } }
+                    }
+                },
+                plugins: getPortalChartPlugins()
+            });
+        }
+
+        function renderPortalChartEventPie(data) {
+            if (typeof Chart === 'undefined') return;
+            const canvas = document.getElementById('portal-chart-event-pie');
+            if (!canvas) return;
+            if (portalChartEventPie) portalChartEventPie.destroy();
+            const colors = ['#00C2A8', '#FF3B5C', '#0057FF', '#FFB800', '#8B5CF6', '#3498DB'];
+            const totalAll = data.reduce((sum, d) => sum + (d.total || 0), 0);
+
+            portalChartEventPie = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.map(d => d.nama || '-'),
+                    datasets: [{ data: data.map(d => d.total || 0), backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 10, weight: '600' }, boxWidth: 11, padding: 8, usePointStyle: true } },
+                        datalabels: {
+                            display: true,
+                            color: '#fff',
+                            font: { family: 'Inter', size: 10, weight: '800' },
+                            formatter: v => (totalAll > 0 && v > 0 ? `${v.toLocaleString('id-ID')}\n(${((v / totalAll) * 100).toFixed(1)}%)` : ''),
+                            textAlign: 'center',
+                            textShadowBlur: 6,
+                            textShadowColor: 'rgba(0,0,0,0.5)'
+                        },
+                        tooltip: {
+                            backgroundColor: '#0A1628',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: ctx => {
+                                    const val = ctx.parsed || 0;
+                                    const pct = totalAll > 0 ? ((val / totalAll) * 100).toFixed(1) : '0.0';
+                                    return `${ctx.label}: ${val.toLocaleString('id-ID')} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: getPortalChartPlugins()
+            });
+        }
+
+        // ---------------------------------------------------------
         // INTERACTIVE CALENDAR & EVENT PAGE
         // ---------------------------------------------------------
         const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -10311,7 +11136,7 @@
                 return;
             }
             if (e.key === 'Escape') {
-                ['wisata-detail-modal', 'event-detail-modal', 'ekraf-detail-modal', 'kuliner-detail-modal', 'belanja-detail-modal', 'penginapan-detail-modal', 'paket-detail-modal', 'biro-detail-modal'].forEach(id => {
+                ['kunjungan-detail-modal', 'wisata-detail-modal', 'event-detail-modal', 'ekraf-detail-modal', 'kuliner-detail-modal', 'belanja-detail-modal', 'penginapan-detail-modal', 'paket-detail-modal', 'biro-detail-modal'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el && !el.classList.contains('hidden')) closePopupModalShell(id);
                 });
