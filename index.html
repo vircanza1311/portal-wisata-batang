@@ -6986,6 +6986,52 @@
         }
 
         async function deleteEkraf(id) {
+            if (!confirm("Hapus data ekraf ini?")) return;
+            if (isSupabaseConnected) {
+                try {
+                    const { error } = await supabaseClient.from('ekraf').delete().eq('id', id);
+                    if (error) throw error;
+                    showToast("Data ekraf berhasil dihapus.", "success");
+                    await fetchRealData();
+                    renderAllViews();
+                } catch (error) { showToast("Gagal menghapus: " + error.message, "error"); }
+            } else {
+                ekrafData = ekrafData.filter(e => e.id != id);
+                renderAllViews();
+            }
+        }
+
+        function switchAdminTab(tab) {
+            activeAdminTab = tab;
+            const forms = {
+                beranda: 'admin-form-beranda',
+                wisata: 'admin-form-wisata',
+                event: 'admin-form-event',
+                ekraf: 'admin-form-ekraf',
+                kuliner: 'admin-form-kuliner',
+                belanja: 'admin-form-belanja',
+                penginapan: 'admin-form-penginapan',
+                paket: 'admin-form-paket',
+                biro: 'admin-form-biro',
+                kontak: 'admin-form-kontak'
+            };
+            const tables = {
+                beranda: null,
+                wisata: 'table-wisata-container',
+                event: 'table-event-container',
+                ekraf: 'table-ekraf-container',
+                kuliner: 'table-kuliner-container',
+                belanja: 'table-belanja-container',
+                penginapan: 'table-penginapan-container',
+                paket: 'table-paket-container',
+                biro: 'table-biro-container',
+                kontak: null
+            };
+            const tabs = {
+                beranda: 'tab-beranda',
+                wisata: 'tab-wisata',
+                event: 'tab-event',
+                ekraf: 'tab-ekraf',
                 kuliner: 'tab-kuliner',
                 belanja: 'tab-belanja',
                 penginapan: 'tab-penginapan',
