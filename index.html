@@ -661,13 +661,13 @@
                                 <p id="live-kunj-top-sub" class="text-[11px] text-emerald-300/90 font-semibold mt-1.5 truncate">—</p>
                             </div>
 
-                            <!-- Wisnus & Kunjungan Event -->
+                            <!-- Kunjungan Event & Komposisi -->
                             <div onclick="openKunjunganModal('event')"
                                 class="p-3.5 sm:p-4 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 transition cursor-pointer group shadow-md text-left min-w-0">
                                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                                    <span class="text-[10px] sm:text-xs text-emerald-200/85 font-bold uppercase tracking-wider truncate">Event & Komposisi</span>
+                                    <span class="text-[10px] sm:text-xs text-emerald-200/85 font-bold uppercase tracking-wider truncate">Kunjungan Event</span>
                                 </div>
-                                <p id="live-kunj-wisnus" class="text-xl sm:text-2xl font-black text-white leading-none truncate pt-0.5">—</p>
+                                <p id="live-kunj-wisnus" class="text-xl sm:text-3xl font-black text-white leading-none truncate">—</p>
                                 <p id="live-kunj-event-sub" class="text-[11px] text-white/60 font-medium mt-1.5 truncate">Klik untuk lihat grafik lengkap →</p>
                             </div>
                         </div>
@@ -5148,7 +5148,7 @@
         // 2B. GOOGLE APPS SCRIPT — DATA KUNJUNGAN REAL-TIME
         // Tempel URL Web App (/exec) hasil deploy code.gs di bawah ini:
         // ---------------------------------------------------------
-        const GAS_KUNJUNGAN_API_URL = 'https://script.google.com/macros/s/AKfycbz985ydit_ccW58UCWDw0IwaxBzEipLimrPw0l7pKOWXGj6nNRDRgMJm6v2V-jH079W/exec';
+        const GAS_KUNJUNGAN_API_URL = 'https://script.google.com/macros/s/AKfycbww-iRwRCZsFYfQIpMRTFir9WHP6CMk_fnELNJRNvL9ImAeG0if-wuXSXy5lJY6L8sP/exec';
         const KUNJUNGAN_CACHE_KEY = 'dolan_batang_live_kunjungan_v1';
 
         let supabaseClient = null;
@@ -9297,12 +9297,31 @@
             populateKunjunganDtwSelect(res.dtwOptions);
 
             const s = res.summary || {};
+            const ev = res.event || {};
+            const curMonthIdx = new Date().getMonth();
+            const curYear = new Date().getFullYear();
+
+            const dtwTotal = Number(s.totalPeriod) || 0;
+            const eventTotalYear = (ev.totalPengunjung !== undefined && ev.totalPengunjung !== null)
+                ? (Number(ev.totalPengunjung) || 0)
+                : (Number(s.totalKunjunganEvent) || 0);
+            const combinedTotal = dtwTotal + eventTotalYear;
+
+            const dtwBulanIni = Number(s.bulanIni) || 0;
+            const eventBulanIni = (Number(res.tahun) === curYear && Array.isArray(ev.tren) && ev.tren[curMonthIdx])
+                ? (Number(ev.tren[curMonthIdx].total) || 0)
+                : 0;
+            const combinedBulanIni = dtwBulanIni + eventBulanIni;
+            const eventCount = (ev.totalEvent !== undefined && ev.totalEvent !== null)
+                ? (Number(ev.totalEvent) || 0)
+                : (Number(s.totalEvent) || 0);
+
             if (badge) {
                 badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
                 badge.textContent = 'LIVE KUNJUNGAN';
             }
             if (updatedEl) updatedEl.textContent = res.updatedAt ? `Update: ${res.updatedAt}` : 'Data Real-Time';
-            if (totalEl) totalEl.textContent = formatKunjNum(s.totalPeriod);
+            if (totalEl) totalEl.textContent = formatKunjNum(combinedTotal);
             if (yoyEl) {
                 const yoy = Number(s.lastYearSameChangePct) || 0;
                 yoyEl.textContent = `${formatKunjPct(yoy)} YoY`;
@@ -9310,17 +9329,17 @@
                     ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/25 shrink-0'
                     : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/25 shrink-0';
             }
-            if (totalSubEl) totalSubEl.textContent = `${s.activeDtw || 0} DTW aktif • ${formatKunjDec(s.avgPerDay)}/hari`;
-            if (bulanEl) bulanEl.textContent = formatKunjNum(s.bulanIni);
-            if (hariEl) hariEl.textContent = `Hari ini: ${formatKunjNum(s.hariIni)} • Rata-rata ${formatKunjNum(s.avgPerMonth)}/bln`;
+            if (totalSubEl) totalSubEl.textContent = `DTW: ${formatKunjNum(dtwTotal)} • Event: ${formatKunjNum(eventTotalYear)}`;
+            if (bulanEl) bulanEl.textContent = formatKunjNum(combinedBulanIni);
+            if (hariEl) hariEl.textContent = `DTW: ${formatKunjNum(dtwBulanIni)} • Event: ${formatKunjNum(eventBulanIni)}`;
 
             const topDtw = s.topDtw && s.topDtw.nama ? s.topDtw.nama : 'Belum ada data';
             const topDtwVal = s.topDtw && s.topDtw.total ? formatKunjNum(s.topDtw.total) : '0';
             if (topNamaEl) topNamaEl.textContent = topDtw;
             if (topSubEl) topSubEl.textContent = `${topDtwVal} pengunjung • Top 5: ${(Number(s.top5ContributionPct) || 0).toFixed(1)}%`;
 
-            if (wisnusEl) wisnusEl.textContent = `${(Number(s.wisnusPct) || 0).toFixed(1)}% Wisnus`;
-            if (eventSubEl) eventSubEl.textContent = `Event: ${formatKunjNum(s.totalKunjunganEvent)} (${s.totalEvent || 0} event)`;
+            if (wisnusEl) wisnusEl.textContent = formatKunjNum(eventTotalYear);
+            if (eventSubEl) eventSubEl.textContent = `${formatKunjNum(eventCount)} event • Wisnus ${(Number(s.wisnusPct) || 0).toFixed(1)}%`;
         }
 
         async function refreshLiveKunjungan(manual = false) {
@@ -9368,8 +9387,15 @@
 
             refreshLiveKunjungan(false);
 
-            // Background polling every 60 seconds when tab is active
+            // Background polling every 60 seconds when tab is active + refresh on tab focus
             if (!liveKunjunganTimer) {
+                let lastFocusRefresh = 0;
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && getGasKunjunganUrl() && (Date.now() - lastFocusRefresh > 15000)) {
+                        lastFocusRefresh = Date.now();
+                        refreshLiveKunjungan(false);
+                    }
+                });
                 liveKunjunganTimer = setInterval(() => {
                     if (!document.hidden && getGasKunjunganUrl()) {
                         refreshLiveKunjungan(false);
