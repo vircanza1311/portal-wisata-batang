@@ -2092,7 +2092,7 @@
         </section>
 
         <!-- ==================== 5. VIEW: KULINER KHAS ==================== -->
-        <section id="view-kuliner" class="page-view bg-gray-50 min-h-screen hidden">
+        <section id="view-kuliner" class="page-view bg-gray-50 min-h-screen">
             <!-- Hero Header Kuliner -->
             <div
                 class="relative overflow-hidden bg-gradient-to-br from-amber-950 via-orange-950 to-brand-950 text-white pt-14 pb-20 px-4">
@@ -2169,7 +2169,7 @@
         </section>
 
         <!-- ==================== 6. VIEW: PUSAT BELANJA & OLEH-OLEH ==================== -->
-        <section id="view-belanja" class="page-view bg-gray-50 min-h-screen hidden">
+        <section id="view-belanja" class="page-view bg-gray-50 min-h-screen">
             <!-- Hero Header Belanja -->
             <div
                 class="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 text-white pt-14 pb-20 px-4">
@@ -2265,7 +2265,7 @@
         </section>
 
         <!-- ==================== 7. VIEW: PENGINAPAN & HOTEL ==================== -->
-        <section id="view-penginapan" class="page-view bg-gray-50 min-h-screen hidden">
+        <section id="view-penginapan" class="page-view bg-gray-50 min-h-screen">
             <!-- Hero Header Penginapan -->
             <div
                 class="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-cyan-950 text-white pt-14 pb-20 px-4">
@@ -2357,7 +2357,7 @@
         </section>
 
         <!-- ==================== 8. VIEW: PAKET WISATA ==================== -->
-        <section id="view-paket" class="page-view bg-gray-50 min-h-screen hidden">
+        <section id="view-paket" class="page-view bg-gray-50 min-h-screen">
             <!-- Hero Header Paket Wisata -->
             <div
                 class="relative overflow-hidden bg-gradient-to-br from-indigo-950 via-purple-950 to-brand-950 text-white pt-14 pb-20 px-4">
@@ -2390,7 +2390,7 @@
         </section>
 
         <!-- ==================== 9. VIEW: AGEN & BIRO PERJALANAN ==================== -->
-        <section id="view-biro" class="page-view bg-gray-50 min-h-screen hidden">
+        <section id="view-biro" class="page-view bg-gray-50 min-h-screen">
             <!-- Hero Header Biro Perjalanan -->
             <div
                 class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-amber-950/50 to-slate-950 text-white pt-14 pb-20 px-4">
@@ -7179,7 +7179,7 @@
         }
 
         function switchAdminTab(tab) {
-            activeAdminTab = tab;
+            activeAdminTab = tab || 'wisata';
             const forms = {
                 beranda: 'admin-form-beranda',
                 wisata: 'admin-form-wisata',
@@ -11102,6 +11102,10 @@
                 return;
             }
             if (e.key === 'Escape') {
+                const itEl = document.getElementById('paket-itinerary-modal');
+                if (itEl && !itEl.classList.contains('hidden')) closeItineraryModal();
+                const pinEl = document.getElementById('pin-modal');
+                if (pinEl && !pinEl.classList.contains('hidden')) closePinModal();
                 ['kunjungan-detail-modal', 'wisata-detail-modal', 'event-detail-modal', 'ekraf-detail-modal', 'kuliner-detail-modal', 'belanja-detail-modal', 'penginapan-detail-modal', 'paket-detail-modal', 'biro-detail-modal'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el && !el.classList.contains('hidden')) closePopupModalShell(id);
